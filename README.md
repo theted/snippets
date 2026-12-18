@@ -2,6 +2,8 @@
 
 A lightweight web app for storing and browsing code snippets, built with React 19, TypeScript, and Vite.
 
+![The Snippets home page: a search for "sort" lists four matching snippets, above a grid of syntax-highlighted snippet cards](docs/screenshot.webp)
+
 ---
 
 ## Requirements
