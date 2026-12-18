@@ -12,6 +12,7 @@ import { getConfig } from './config';
 import { createPostgresSnippetStore } from './database/postgresSnippetStore';
 import { registerAuthRoutes } from './routes/auth';
 import { registerSnippetRoutes } from './routes/snippets';
+import { registerWriteRateLimit } from './rateLimit';
 import { registerStatusRoute } from './routes/status';
 
 export async function buildApp() {
@@ -26,7 +27,17 @@ export async function buildApp() {
     : undefined;
   const app = Fastify({
     logger: true,
+    trustProxy: config.trustProxyHops > 0 ? config.trustProxyHops : false,
   });
+
+  registerWriteRateLimit(app, config.writeRateLimitPerMinute);
+
+  if (config.auth.sessionCookie.secretIsEphemeral) {
+    app.log.error(
+      'SESSION_COOKIE_SECRET is missing, too short or a known default: using a random per-process secret. '
+      + 'Sessions will be invalidated on every restart. Set SESSION_COOKIE_SECRET (e.g. `openssl rand -hex 32`).',
+    );
+  }
 
   await app.register(cookie, {
     secret: config.auth.sessionCookie.secret,
@@ -39,7 +50,14 @@ export async function buildApp() {
   });
 
   if (!googleAuthService) {
-    app.log.warn('Google auth is disabled: anyone can create, edit and delete snippets.');
+    if (config.nodeEnv === 'production' && !config.auth.allowAnonymousWrites) {
+      app.log.error(
+        'Google auth is NOT enabled in production: write endpoints return 503 "auth not configured". '
+        + 'Set GOOGLE_AUTH_ENABLED=true and GOOGLE_CLIENT_ID, or ALLOW_ANONYMOUS_WRITES=true to allow open writes.',
+      );
+    } else {
+      app.log.warn('Google auth is disabled: anyone can create, edit and delete snippets.');
+    }
   }
 
   app.decorateRequest('authUser', null);
