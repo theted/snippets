@@ -79,12 +79,17 @@ export const getSessionUser = async (
  * Builds a preHandler that rejects requests without a valid session with 401
  * and exposes the signed-in user as `request.authUser`.
  *
- * When Google auth is disabled (e.g. local json-server style setups), the
- * handler lets every request through with `authUser` left as `null`.
+ * When Google auth is disabled (e.g. local setups), the handler lets every
+ * request through with `authUser` left as `null`. In production it instead
+ * answers 503 unless `ALLOW_ANONYMOUS_WRITES=true`.
  */
 export const createRequireUser = (config: AppConfig, googleAuthService?: GoogleAuthService) =>
   async (request: FastifyRequest, reply: FastifyReply) => {
     if (!googleAuthService) {
+      // Fail closed in production: auth being off is far more likely a missing env var than intent.
+      if (config.nodeEnv === 'production' && !config.auth.allowAnonymousWrites) {
+        await reply.status(503).send({ errors: ['auth not configured'] });
+      }
       return;
     }
 
