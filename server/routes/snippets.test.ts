@@ -2,7 +2,8 @@
 import cookie from '@fastify/cookie';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import type { AuthUser, CreateSnippet, Snippet, UserId } from '../../src/types';
+import { ZodError } from 'zod';
+import { SNIPPET_LIMITS, type AuthUser, type CreateSnippet, type Snippet, type UserId } from '../../src/types';
 import type { GoogleAuthService } from '../auth/google';
 import { createRequireUser } from '../auth/session';
 import { SnippetCache } from '../cache/snippetCache';
@@ -163,5 +164,85 @@ describe('snippet write routes with auth disabled', () => {
     expect(created.statusCode).toBe(201);
     expect(created.json()).not.toHaveProperty('userId');
     expect(deleted.statusCode).toBe(204);
+  });
+});
+
+describe('GET /snippets cache', () => {
+  it('keys the unfiltered cache by _order so asc and desc differ', async () => {
+    const rows: Snippet[] = [{ id: 1, ...input }, { id: 2, ...input }];
+    const store: SnippetStore = {
+      ...createMemoryStore(rows),
+      listSnippets: async ({ order = 'desc' } = {}) => (order === 'asc' ? [...rows] : [...rows].reverse()),
+    };
+    const app = Fastify();
+    await registerSnippetRoutes(app, store, new SnippetCache(), createRequireUser(config, undefined));
+
+    const ids = async (url: string) => (await app.inject({ method: 'GET', url })).json().map((s: Snippet) => s.id);
+
+    expect(await ids('/snippets?_sort=id&_order=asc')).toEqual([1, 2]);
+    expect(await ids('/snippets?_sort=id&_order=desc')).toEqual([2, 1]);
+    expect(await ids('/snippets?_sort=id&_order=asc')).toEqual([1, 2]);
+  });
+});
+
+describe('snippet field limits', () => {
+  it('rejects over-long fields with 400', async () => {
+    const { app } = await buildTestApp();
+    // Mirror the ZodError -> 400 mapping from server/app.ts.
+    app.setErrorHandler((error, _request, reply) => {
+      reply.status(error instanceof ZodError ? 400 : 500).send({ errors: ['invalid'] });
+    });
+    const post = (payload: object) => app.inject({ method: 'POST', url: '/snippets', payload });
+
+    const responses = await Promise.all([
+      post({ ...input, title: 'x'.repeat(SNIPPET_LIMITS.title + 1) }),
+      post({ ...input, description: 'x'.repeat(SNIPPET_LIMITS.description + 1) }),
+      post({ ...input, language: 'x'.repeat(SNIPPET_LIMITS.language + 1) }),
+      post({ ...input, content: 'x'.repeat(SNIPPET_LIMITS.content + 1) }),
+    ]);
+
+    expect(responses.map((r) => r.statusCode)).toEqual([400, 400, 400, 400]);
+  });
+
+  it('accepts fields exactly at the limit', async () => {
+    const { app } = await buildTestApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/snippets',
+      payload: { ...input, title: 'x'.repeat(SNIPPET_LIMITS.title), content: 'x'.repeat(SNIPPET_LIMITS.content) },
+    });
+    expect(response.statusCode).toBe(201);
+  });
+});
+
+describe('auth failing closed in production', () => {
+  const prod = (allowAnonymousWrites: boolean) =>
+    ({ ...config, nodeEnv: 'production', auth: { ...config.auth, allowAnonymousWrites } }) as AppConfig;
+
+  const build = async (cfg: AppConfig) => {
+    const app = Fastify();
+    await registerSnippetRoutes(app, createMemoryStore([{ id: 1, ...input }]), new SnippetCache(), createRequireUser(cfg, undefined));
+    return app;
+  };
+
+  it('returns 503 for writes but still serves reads', async () => {
+    const app = await build(prod(false));
+
+    const writes = await Promise.all([
+      app.inject({ method: 'POST', url: '/snippets', payload: input }),
+      app.inject({ method: 'PUT', url: '/snippets/1', payload: input }),
+      app.inject({ method: 'DELETE', url: '/snippets/1' }),
+    ]);
+    const read = await app.inject({ method: 'GET', url: '/snippets' });
+
+    expect(writes.map((r) => r.statusCode)).toEqual([503, 503, 503]);
+    expect(writes[0].json()).toEqual({ errors: ['auth not configured'] });
+    expect(read.statusCode).toBe(200);
+  });
+
+  it('allows writes with ALLOW_ANONYMOUS_WRITES', async () => {
+    const app = await build(prod(true));
+    const response = await app.inject({ method: 'POST', url: '/snippets', payload: input });
+    expect(response.statusCode).toBe(201);
   });
 });

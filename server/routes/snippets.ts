@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
-import { CreateSnippet, Snippet } from '../../src/types';
+import { CreateSnippet, SNIPPET_LIMITS, Snippet } from '../../src/types';
 import { SnippetCache } from '../cache/snippetCache';
 import { SnippetStore } from '../database/snippetStore';
 
@@ -18,10 +18,16 @@ const snippetParamsSchema = z.object({
 });
 
 const snippetInputSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required'),
-  content: z.string().trim().min(1, 'Content is required'),
-  description: z.string().optional().default(''),
-  language: z.string().trim().min(1).default(DEFAULT_LANGUAGE),
+  title: z.string().trim().min(1, 'Title is required')
+    .max(SNIPPET_LIMITS.title, `Title must be ${SNIPPET_LIMITS.title} characters or fewer`),
+  content: z.string().trim().min(1, 'Content is required')
+    .max(SNIPPET_LIMITS.content, `Content must be ${SNIPPET_LIMITS.content} characters or fewer`),
+  description: z.string()
+    .max(SNIPPET_LIMITS.description, `Description must be ${SNIPPET_LIMITS.description} characters or fewer`)
+    .optional().default(''),
+  language: z.string().trim().min(1)
+    .max(SNIPPET_LIMITS.language, `Language must be ${SNIPPET_LIMITS.language} characters or fewer`)
+    .default(DEFAULT_LANGUAGE),
 });
 
 function normalizeSnippetInput(input: z.infer<typeof snippetInputSchema>): CreateSnippet {
@@ -70,8 +76,11 @@ export async function registerSnippetRoutes(
     const query = listQuerySchema.parse(request.query);
     const isUnfiltered = !query.q && !query.language;
 
+    // Key by everything that changes the result (order/sort), not just "unfiltered".
+    const cacheKey = `${query._sort ?? ''}:${query._order ?? ''}`;
+
     if (isUnfiltered) {
-      const cached = cache.get();
+      const cached = cache.get(cacheKey);
       if (cached) return cached;
     }
 
@@ -83,7 +92,7 @@ export async function registerSnippetRoutes(
     });
 
     if (isUnfiltered) {
-      cache.set(snippets);
+      cache.set(snippets, cacheKey);
     }
 
     return snippets;
