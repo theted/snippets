@@ -1,4 +1,4 @@
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import type { SnippetId } from '../../types';
 import Icon from '../../components/Icon';
 
@@ -22,16 +22,16 @@ const SnippetPageToolbar = ({
   onNavigateNext,
 }: Props) => (
   <GlassPanel
+    padding="none"
     intensity="subtle"
-    rounded="rounded-[1.6rem]"
-    className="sticky top-4 z-10 flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3"
+    className="rounded-[1.6rem] sticky top-4 z-10 flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3"
   >
     <div className="relative z-10 flex items-center gap-2">
-      <GlassPill size="sm" className="whitespace-nowrap" onClick={onBack}>
+      <GlassButton size="sm" className="whitespace-nowrap" onClick={onBack}>
         <Icon name="home" style={{ fontSize: '0.85em' }} />
         <span className="hidden sm:inline">Back to archive</span>
-      </GlassPill>
-      <GlassPill
+      </GlassButton>
+      <GlassButton
         size="sm"
         className="whitespace-nowrap"
         onClick={onCopyLink}
@@ -39,11 +39,11 @@ const SnippetPageToolbar = ({
       >
         <Icon name="link" style={{ fontSize: '0.85em' }} />
         <span className="hidden sm:inline">{linkCopied ? 'Copied!' : 'Link'}</span>
-      </GlassPill>
+      </GlassButton>
     </div>
 
     <div className="relative z-10 flex items-center gap-2">
-      <GlassPill
+      <GlassButton
         size="sm"
         className="whitespace-nowrap"
         disabled={prevId === null}
@@ -51,8 +51,8 @@ const SnippetPageToolbar = ({
         title="Previous snippet (←)"
       >
         ← <span className="hidden sm:inline">Older</span>
-      </GlassPill>
-      <GlassPill
+      </GlassButton>
+      <GlassButton
         size="sm"
         className="whitespace-nowrap"
         disabled={nextId === null}
@@ -60,7 +60,7 @@ const SnippetPageToolbar = ({
         title="Next snippet (→)"
       >
         <span className="hidden sm:inline">Newer</span> →
-      </GlassPill>
+      </GlassButton>
     </div>
   </GlassPanel>
 );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import Preferences from '../../pages/Preferences';
 import Icon from '../Icon';
 import ArchiveLinkPills from './ArchiveLinkPills';
@@ -11,14 +11,14 @@ const HomeMobileMenu = () => {
 
   return (
     <div className="relative sm:hidden">
-      <GlassPill
+      <GlassButton
         size="md"
         onClick={() => setIsOpen((value) => !value)}
         aria-label={isOpen ? 'Close menu' : 'Open menu'}
         aria-expanded={isOpen}
       >
         <Icon name={isOpen ? 'close' : 'menu'} />
-      </GlassPill>
+      </GlassButton>
 
       <div
         className={[
@@ -29,7 +29,7 @@ const HomeMobileMenu = () => {
             : 'opacity-0 -translate-y-2 scale-95 pointer-events-none',
         ].join(' ')}
       >
-        <div className="mobile-menu-panel">
+        <div className="glass glass--strong mobile-menu-panel">
           <ArchiveLinkPills size="md" className="w-full justify-start" onClick={close} />
           <Preferences size="md" className="w-full justify-start" />
         </div>

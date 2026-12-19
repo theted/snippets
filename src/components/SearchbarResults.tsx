@@ -32,7 +32,7 @@ const SearchbarResults = ({
         ) : results.length === 0 ? (
           <p className="search-results-status">No snippets matched &ldquo;{debouncedQuery}&rdquo;</p>
         ) : (
-          <ul className="search-results-list" role="listbox" aria-label="Search results">
+          <ul className="glass glass--strong search-results-list" role="listbox" aria-label="Search results">
             {results.slice(0, RESULTS_LIMIT).map((snippet, index) => (
               <li key={snippet.id} className="search-result-item" role="option" aria-selected="false">
                 <Link

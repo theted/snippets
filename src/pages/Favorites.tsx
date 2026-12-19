@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import React, { useContext, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Kicker from '../components/Kicker';
 import { gsap } from 'gsap';
@@ -54,14 +54,14 @@ const Favorites: React.FC = () => {
   return (
     <div className="App">
       <div className={classes.shell}>
-        <GlassPill as={Link} to="/" size="md">
+        <GlassButton as={Link} to="/" size="md">
           <Icon name="home" style={{ fontSize: '0.85em' }} />
           Back to archive
-        </GlassPill>
+        </GlassButton>
 
         <header className="mt-12 md:mt-16">
           <Kicker>Your collection</Kicker>
-          <h1 className="mt-3 font-[var(--font-display)] text-5xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-6xl lg:text-7xl text-bevel-strong">
+          <h1 className="mt-3 font-[var(--font-display)] text-5xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-6xl lg:text-7xl">
             Favorites
           </h1>
           {favorites.length > 0 && (

@@ -5,7 +5,7 @@ type Props = React.PropsWithChildren<{
    * Extra Tailwind classes — use to override tracking, font size, colour, or
    * margin when the default doesn't fit the context.
    *
-   * Default appearance: text-[0.72rem] tracking-[0.32em] text-subtle text-bevel
+   * Default appearance: text-[0.72rem] tracking-[0.32em] text-subtle
    */
   className?: string;
 }>;
@@ -14,7 +14,7 @@ type Props = React.PropsWithChildren<{
  * Kicker — the canonical small uppercase label used above titles and as
  * section headings throughout the design system.
  *
- * Already includes `text-bevel`, `font-semibold`, `uppercase`, and the
+ * Already includes `font-semibold`, `uppercase`, and the
  * standard `tracking-[0.32em]`. Pass `className` to adjust spacing or size.
  *
  * ```tsx
@@ -23,7 +23,7 @@ type Props = React.PropsWithChildren<{
  * ```
  */
 const Kicker: React.FC<Props> = ({ children, className = '' }) => (
-  <p className={`text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)] text-bevel ${className}`}>
+  <p className={`text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)] ${className}`}>
     {children}
   </p>
 );

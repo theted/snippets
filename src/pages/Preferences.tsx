@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { ThemeContext } from '../contexts/themeContext';
 import { THEMES } from '../config';
 import Modal from '../components/Modal';
-import { GlassPanel, GlassDivider, GlassInputWrap, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassDivider, GlassSelect, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 
 type Props = {
@@ -18,20 +18,20 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
   if (!showPreferences) {
     return (
-      <GlassPill size={size} className={className} onClick={() => setShowPreferences(true)}>
+      <GlassButton size={size} className={className} onClick={() => setShowPreferences(true)}>
         <Icon name="cog" />
         <span>Preferences</span>
-      </GlassPill>
+      </GlassButton>
     );
   }
 
   return (
     <Modal closeModal={closePreferences}>
       <GlassPanel
+        padding="none"
         intensity="strong"
-        topGlow
-        rounded="rounded-[2.4rem]"
-        className="w-full p-8 md:p-12"
+        glow
+        className="rounded-[2.4rem] w-full p-8 md:p-12"
       >
         {/* Header */}
         <div className="relative z-10 mb-8">
@@ -47,10 +47,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
           {/* Line numbers row */}
           <GlassPanel
+            padding="none"
             intensity="subtle"
-            topGlow={false}
-            rounded="rounded-[1.8rem]"
-            className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
+            className="rounded-[1.8rem] flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
           >
             <div className="relative z-10 max-w-lg">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
@@ -66,8 +65,8 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
             <label
               className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-muted)] transition duration-300 hover:text-[var(--color-text)]"
               style={{
-                background: 'var(--color-surface-muted)',
-                border: '1px solid var(--color-border)',
+                background: 'var(--color-fill)',
+                border: '1px solid var(--color-line)',
               }}
             >
               <input
@@ -75,7 +74,7 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
                 type="checkbox"
                 checked={showLineNumbers}
                 onChange={(e) => setLineNumbers(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
+                className="h-4 w-4 accent-[var(--color-light)]"
               />
               {showLineNumbers ? 'Enabled' : 'Disabled'}
             </label>
@@ -83,10 +82,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
           {/* Auto-size row */}
           <GlassPanel
+            padding="none"
             intensity="subtle"
-            topGlow={false}
-            rounded="rounded-[1.8rem]"
-            className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
+            className="rounded-[1.8rem] flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
           >
             <div className="relative z-10 max-w-lg">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
@@ -102,8 +100,8 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
             <label
               className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-muted)] transition duration-300 hover:text-[var(--color-text)]"
               style={{
-                background: 'var(--color-surface-muted)',
-                border: '1px solid var(--color-border)',
+                background: 'var(--color-fill)',
+                border: '1px solid var(--color-line)',
               }}
             >
               <input
@@ -111,7 +109,7 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
                 type="checkbox"
                 checked={autoSize}
                 onChange={(e) => setAutoSize(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
+                className="h-4 w-4 accent-[var(--color-light)]"
               />
               {autoSize ? 'Enabled' : 'Disabled'}
             </label>
@@ -119,10 +117,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
           {/* Background row */}
           <GlassPanel
+            padding="none"
             intensity="subtle"
-            topGlow={false}
-            rounded="rounded-[1.8rem]"
-            className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
+            className="rounded-[1.8rem] flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
           >
             <div className="relative z-10 max-w-lg">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
@@ -138,8 +135,8 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
             <label
               className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-muted)] transition duration-300 hover:text-[var(--color-text)]"
               style={{
-                background: 'var(--color-surface-muted)',
-                border: '1px solid var(--color-border)',
+                background: 'var(--color-fill)',
+                border: '1px solid var(--color-line)',
               }}
             >
               <input
@@ -147,7 +144,7 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
                 type="checkbox"
                 checked={showBackground}
                 onChange={(e) => setShowBackground(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
+                className="h-4 w-4 accent-[var(--color-light)]"
               />
               {showBackground ? 'Enabled' : 'Disabled'}
             </label>
@@ -155,10 +152,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
           {/* Theme row */}
           <GlassPanel
+            padding="none"
             intensity="subtle"
-            topGlow={false}
-            rounded="rounded-[1.8rem]"
-            className="p-6"
+            className="rounded-[1.8rem] p-6"
           >
             <div className="relative z-10">
               <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
@@ -172,18 +168,11 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
                 <kbd>Ctrl</kbd> + <kbd>[</kbd> / <kbd>]</kbd> to cycle without opening this panel.
               </p>
               <div className="mt-5">
-                <GlassInputWrap>
-                  <select
-                    name="theme"
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value)}
-                    className="block w-full appearance-none bg-transparent px-5 py-4 text-base leading-normal text-[var(--color-text)] focus:outline-none md:px-6 md:py-5 md:text-lg"
-                  >
-                    {THEMES.map((t) => (
-                      <option key={t} value={t} style={{ background: 'oklch(0.14 0.02 254)' }}>{t}</option>
-                    ))}
-                  </select>
-                </GlassInputWrap>
+                <GlassSelect name="theme" value={theme} onChange={(e) => setTheme(e.target.value)}>
+                  {THEMES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </GlassSelect>
               </div>
             </div>
           </GlassPanel>
@@ -192,9 +181,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
 
           {/* Actions */}
           <div className="relative z-10 flex justify-end pt-2">
-            <GlassPill size="lg" onClick={closePreferences}>
+            <GlassButton size="lg" onClick={closePreferences}>
               Close
-            </GlassPill>
+            </GlassButton>
           </div>
         </div>
       </GlassPanel>

@@ -27,10 +27,10 @@ export const snippetFormClasses = {
   codeCol: 'flex flex-col gap-4 md:gap-5 md:h-full',
   metaCol: 'flex flex-col gap-7 md:justify-between md:self-start',
   label:
-    'text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)] text-bevel',
+    'text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]',
   header: 'pb-1',
   kicker:
-    'text-[0.7rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)] text-bevel',
+    'text-[0.7rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)]',
   title:
     'mt-2 font-[var(--font-display)] text-3xl font-[200] tracking-[-0.055em] text-[var(--color-text)] md:text-4xl [text-shadow:0_1px_0_oklch(1_0_0_/_0.14),0_2px_12px_oklch(0_0_0_/_0.28)]',
   intro: 'mt-3 max-w-sm text-sm leading-7 text-[var(--color-text-muted)]',

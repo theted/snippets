@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Kicker from '../components/Kicker';
 import useEscapeToHome from '../hooks/useEscapeToHome';
@@ -27,7 +27,7 @@ const Chord: React.FC<{ keys: string[] }> = ({ keys }) => (
 );
 
 const ShortcutRow: React.FC<ShortcutProps> = ({ chord, description, detail }) => (
-  <div className="group flex flex-col gap-4 border-b border-[var(--color-border)] py-5 last:border-0 sm:flex-row sm:items-start sm:gap-8">
+  <div className="group flex flex-col gap-4 border-b border-[var(--color-line)] py-5 last:border-0 sm:flex-row sm:items-start sm:gap-8">
     {/* Key badges — left column */}
     <div className="flex shrink-0 flex-wrap items-center gap-3 sm:w-52">
       {chord.map((seq, i) => (
@@ -57,7 +57,7 @@ const ShortcutRow: React.FC<ShortcutProps> = ({ chord, description, detail }) =>
 const Section: React.FC<React.PropsWithChildren<{ label: string }>> = ({ label, children }) => (
   <div className="mt-10 first:mt-0">
     <Kicker className="mb-1 text-[0.65rem] tracking-[0.36em]">{label}</Kicker>
-    <GlassPanel intensity="subtle" topGlow={false} rounded="rounded-[1.7rem]" className="px-6">
+    <GlassPanel padding="none" intensity="subtle" className="rounded-[1.7rem] px-6">
       <div className="relative z-10">{children}</div>
     </GlassPanel>
   </div>
@@ -66,7 +66,7 @@ const Section: React.FC<React.PropsWithChildren<{ label: string }>> = ({ label, 
 // ── Tip card ──────────────────────────────────────────────────────────────────
 
 const Tip: React.FC<{ title: string; body: string }> = ({ title, body }) => (
-  <GlassPanel intensity="subtle" topGlow={false} rounded="rounded-[1.4rem]" className="p-5">
+  <GlassPanel padding="none" intensity="subtle" className="rounded-[1.4rem] p-5">
     <div className="relative z-10">
       <Kicker className="text-[0.7rem] tracking-[0.28em]">{title}</Kicker>
       <p className="mt-2 text-sm leading-7 text-[var(--color-text-muted)]">{body}</p>
@@ -88,16 +88,16 @@ const Docs: React.FC = () => {
   return (
     <div className="App">
       <div className={classes.shell}>
-        <GlassPill as={Link} to="/" size="md">
+        <GlassButton as={Link} to="/" size="md">
           <Icon name="home" style={{ fontSize: '0.85em' }} />
           Back to archive
-        </GlassPill>
+        </GlassButton>
 
         <GlassPanel
+          padding="none"
           intensity="strong"
-          topGlow
-          rounded="rounded-[2.4rem]"
-          className="snippet-detail-enter p-8 md:p-10 lg:p-12"
+          glow
+          className="rounded-[2.4rem] snippet-detail-enter p-8 md:p-10 lg:p-12"
         >
         <div className="relative z-10">
           {/* Header */}

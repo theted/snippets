@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 
 import { useSnippetPermissions } from '../contexts/authContext';
 import { ThemeContext } from '../contexts/themeContext';
-import { useGlass } from 'glass-design-system';
+import { useGlassPointer } from 'glass-design-system';
 import { Snippet as ISnippet, SnippetId } from '../types';
 import { capitalize } from '../utils/helpers';
 import { getLanguageLabel } from '../utils/language';
@@ -16,14 +16,11 @@ import Icon from './Icon';
 import Toast from './Toast';
 import Chip from './Chip';
 import {
-    getSnippetBottomGlowStyle,
     getSnippetClasses,
     getSnippetCodeStyle,
     getSnippetContainerStyle,
     getSnippetFavoriteButtonClassName,
-    getSnippetHoverOverlayStyle,
     getSnippetScrollFadeStyle,
-    getSnippetTopGlowStyle,
 } from './snippetStyles';
 
 type Props = ISnippet & {
@@ -61,12 +58,9 @@ const Snippet: React.FC<Props> = ({
     onFilterLanguage,
 }) => {
     const navigate = useNavigate();
-    const glassConfig = useGlass();
     const canManage = useSnippetPermissions().canManage(userId);
     const { showLineNumbers } = useContext(ThemeContext);
     const syntaxTheme = allStyles[theme as keyof typeof allStyles] ?? allStyles.vs2015;
-    const [mousePos, setMousePos] = useState({ x: 50, y: 30 });
-    const [isHovered, setIsHovered] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [showScrollFade, setShowScrollFade] = useState(false);
     const [showCopiedToast, setShowCopiedToast] = useState(false);
@@ -75,6 +69,7 @@ const Snippet: React.FC<Props> = ({
     const [highlighted, setHighlighted] = useState(forceAutoSize);
     const cardRef = useRef<HTMLDivElement>(null);
     const codeWrapRef = useRef<HTMLDivElement>(null);
+    useGlassPointer(cardRef);
     const languageLabel = getLanguageLabel(language);
 
     const c = getSnippetClasses(compact);
@@ -100,14 +95,6 @@ const Snippet: React.FC<Props> = ({
     const handleCodeScroll = () => {
         const el = codeWrapRef.current;
         if (el) setShowScrollFade(el.scrollHeight - el.scrollTop > el.clientHeight + 4);
-    };
-
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setMousePos({
-            x: ((e.clientX - rect.left) / rect.width) * 100,
-            y: ((e.clientY - rect.top) / rect.height) * 100,
-        });
     };
 
     const handleCopy = (e: React.MouseEvent) => {
@@ -137,17 +124,8 @@ const Snippet: React.FC<Props> = ({
             ref={cardRef}
             data-testid="snippet-card"
             className={c.container}
-            style={getSnippetContainerStyle({
-                compact,
-                config: glassConfig,
-                mousePos,
-                isHovered,
-                forceAutoSize,
-            })}
+            style={getSnippetContainerStyle({ compact, forceAutoSize })}
             onClick={() => navigate(`/snippets/${id}`)}
-            onMouseMove={handleMouseMove}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
         >
             {/* Stretched background link — makes the whole card clickable */}
             <Link
@@ -156,27 +134,12 @@ const Snippet: React.FC<Props> = ({
                 tabIndex={-1}
                 aria-hidden="true"
             />
-            <div className={c.glassEdge} />
-            <div
-                className={c.glow}
-                style={getSnippetTopGlowStyle(compact)}
-            />
-            <div
-                aria-hidden="true"
-                className={c.bottomGlow}
-                style={getSnippetBottomGlowStyle(compact)}
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-                style={getSnippetHoverOverlayStyle(mousePos, isHovered)}
-            />
             <div className={c.heading}>
                 <div className={c.meta}>
                     <div className={c.titleBlock}>
                         <Link to={`/snippets/${id}`} className={c.titleLink} onClick={(e) => e.stopPropagation()}>
                             <p className={c.kicker}>Snippet {id}</p>
-                            <h3 className={`${c.title} transition-colors duration-300 group-hover/link:text-[var(--color-accent-bright)]`}>
+                            <h3 className={`${c.title} transition-colors duration-300 group-hover/link:text-[var(--color-info)]`}>
                                 {capitalize(title || 'Untitled snippet')}
                             </h3>
                             {description && <p className={c.description}>{description}</p>}

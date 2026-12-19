@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Kicker from '../components/Kicker';
 import { SpinFigure } from '../components/Spinner';
@@ -166,14 +166,14 @@ const Stats = () => {
   return (
     <div className="App">
       <div className={statsShellClassName}>
-        <GlassPill as={Link} to="/" size="md">
+        <GlassButton as={Link} to="/" size="md">
           <Icon name="home" style={{ fontSize: '0.85em' }} />
           Back to archive
-        </GlassPill>
+        </GlassButton>
 
         <header className="mt-12 md:mt-16">
           <Kicker>System</Kicker>
-          <h1 className="mt-3 font-[var(--font-display)] text-5xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-6xl lg:text-7xl text-bevel-strong">
+          <h1 className="mt-3 font-[var(--font-display)] text-5xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-6xl lg:text-7xl">
             Status
           </h1>
           <p className="mt-3 text-sm text-[var(--color-text-muted)]">
@@ -184,11 +184,10 @@ const Stats = () => {
         <div className="mt-12 flex flex-col gap-6 md:mt-16">
           {isPending ? (
             <GlassPanel
+              padding="none"
               intensity="strong"
-              topGlow
-              bottomGlow
-              rounded="rounded-[2.4rem]"
-              className="flex min-h-[30vh] items-center justify-center p-8 md:p-12"
+              glow
+              className="rounded-[2.4rem] flex min-h-[30vh] items-center justify-center p-8 md:p-12"
             >
               <div className="relative z-10">
                 <SpinFigure />
@@ -196,11 +195,10 @@ const Stats = () => {
             </GlassPanel>
           ) : isError ? (
             <GlassPanel
+              padding="none"
               intensity="strong"
-              topGlow
-              bottomGlow
-              rounded="rounded-[2.4rem]"
-              className="flex min-h-[30vh] flex-col items-center justify-center gap-4 p-8 text-center md:p-12"
+              glow
+              className="rounded-[2.4rem] flex min-h-[30vh] flex-col items-center justify-center gap-4 p-8 text-center md:p-12"
             >
               <div className="relative z-10 flex flex-col items-center gap-4">
                 <Icon name="close" className="text-3xl text-[var(--color-text-subtle)]" />

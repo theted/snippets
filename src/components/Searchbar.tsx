@@ -6,10 +6,8 @@ import {
   type ChangeEvent,
   type FocusEvent,
   type KeyboardEvent,
-  type MouseEvent,
 } from 'react';
-import { useGlass } from 'glass-design-system';
-import Textfield from './Textfield';
+import { GlassInput, useGlassPointer } from 'glass-design-system';
 import SearchbarResults from './SearchbarResults';
 import {
   getRandomSearchbarTitle,
@@ -35,13 +33,13 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
   isSearching = false,
   debouncedQuery = '',
 }, ref) => {
-  const { blur } = useGlass();
   const [title] = useState(getRandomSearchbarTitle);
   const [searchTerm, setSearchTerm] = useState('');
-  const [mousePos, setMousePos] = useState({ x: 50, y: 30 });
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useGlassPointer(containerRef);
   const resultRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useImperativeHandle(ref, () => ({
@@ -92,15 +90,6 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
     }
   };
 
-  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    setMousePos({
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
-    });
-  };
-
   const handleContainerBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
       setIsFocused(false);
@@ -109,27 +98,15 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
 
   return (
     <div
-      className="searchbar-hero group relative overflow-hidden rounded-[2.4rem] px-6 py-8 md:px-10 md:py-10 lg:px-12 lg:py-12"
+      ref={containerRef}
+      className="glass glass--strong searchbar-hero group relative overflow-hidden rounded-[2.4rem] px-6 py-8 md:px-10 md:py-10 lg:px-12 lg:py-12"
       style={{
-        backdropFilter: `blur(${blur}px)`,
-        border: '1px solid transparent',
-        backgroundImage: `
-          linear-gradient(var(--color-glass-card), var(--color-glass-card)),
-          radial-gradient(circle at ${mousePos.x}% ${mousePos.y}%,
-            oklch(0.72 0.16 232 / ${isFocused ? '0.14' : isHovered ? '0.16' : '0.08'}),
-            oklch(0.38 0.07 245 / ${isFocused ? '0.08' : isHovered ? '0.10' : '0.05'}) 52%,
-            oklch(0.28 0.04 250 / 0.04) 100%)
-        `,
-        backgroundOrigin: 'padding-box, border-box',
-        backgroundClip: 'padding-box, border-box',
         boxShadow: isFocused
           ? searchbarBoxShadows.focus
           : isHovered
             ? searchbarBoxShadows.hover
             : searchbarBoxShadows.base,
-        transition: 'box-shadow 500ms ease, background 500ms ease',
       }}
-      onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setIsFocused(true)}
@@ -198,19 +175,9 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
         }}
       />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          background: `radial-gradient(ellipse ${isFocused ? '130% 110%' : '90% 80%'} at ${mousePos.x}% ${mousePos.y}%, oklch(0.88 0.1 228 / ${isFocused ? '0.04' : '0.025'}) 0%, transparent ${isFocused ? '80%' : '70%'})`,
-          filter: `blur(${isFocused ? '72px' : '48px'})`,
-          opacity: isHovered || isFocused ? 1 : 0,
-        }}
-      />
-
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)] text-bevel">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-text-subtle)]">
             {title.kicker}
           </p>
           <h2
@@ -227,8 +194,9 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
       </div>
 
       <div className="relative z-10 mt-8">
-        <Textfield
+        <GlassInput
           ref={inputRef}
+          size="lg"
           name="searchString"
           value={searchTerm}
           onChange={handleSearchChange}
@@ -248,7 +216,7 @@ const Searchbar = forwardRef<SearchbarHandle, Props>(({
         onResultKeyDown={handleResultKeyDown}
       />
 
-      <p className="relative z-10 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)] text-bevel">
+      <p className="relative z-10 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
         {isSearching
           ? `${results.length} result${results.length !== 1 ? 's' : ''} found`
           : 'Showing every saved snippet'}

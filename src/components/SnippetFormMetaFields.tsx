@@ -1,5 +1,5 @@
 import {
-  GlassInput, GlassInputWrap, GlassPill, GlassTextarea,
+  GlassInput, GlassSelect, GlassButton, GlassTextarea,
 } from 'glass-design-system';
 import SnippetFormFieldError from './SnippetFormFieldError';
 import {
@@ -76,36 +76,29 @@ const SnippetFormMetaFields = ({
       <label className={snippetFormClasses.label} htmlFor="snippet-language">
         Language
       </label>
-      <GlassInputWrap>
-        <select
-          id="snippet-language"
-          name="language"
-          value={formState.language}
-          onChange={onInputChange}
-          onBlur={() => onBlurField('language')}
-          className="block w-full appearance-none bg-transparent px-5 py-4 text-base leading-normal text-[var(--color-text)] focus:outline-none md:px-6 md:py-5 md:text-lg"
-        >
-          {languageOptions.map(({ label, value }) => (
-            <option
-              key={value}
-              value={value}
-              style={{ background: 'oklch(0.14 0.02 254)' }}
-            >
-              {label}
-            </option>
-          ))}
-        </select>
-      </GlassInputWrap>
+      <GlassSelect
+        id="snippet-language"
+        name="language"
+        value={formState.language}
+        onChange={onInputChange}
+        onBlur={() => onBlurField('language')}
+      >
+        {languageOptions.map(({ label, value }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </GlassSelect>
       <SnippetFormFieldError message={errors.language} />
     </div>
 
     <div className={snippetFormClasses.actions}>
-      <GlassPill size="lg" variant="accent" type="submit" className="min-w-[10rem] justify-center">
+      <GlassButton size="lg" variant="primary" type="submit" className="min-w-[10rem] justify-center">
         {isEditing ? 'Update' : 'Create'}
-      </GlassPill>
-      <GlassPill size="lg" onClick={closeModal} className="min-w-[10rem] justify-center">
+      </GlassButton>
+      <GlassButton size="lg" onClick={closeModal} className="min-w-[10rem] justify-center">
         Cancel
-      </GlassPill>
+      </GlassButton>
     </div>
   </div>
 );

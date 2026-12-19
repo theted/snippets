@@ -1,7 +1,7 @@
 import React, { useState, useImperativeHandle, forwardRef } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { post } from '../utils/api';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import SnippetForm from '../components/SnippetForm';
 // eslint-disable-next-line import/no-named-as-default
 import Modal from '../components/Modal';
@@ -44,16 +44,16 @@ const CreateSnippet = forwardRef<CreateSnippetHandle>((_, ref) => {
   // the toolbar to reflow (the main "yank" on open/close).
   return (
     <>
-      <GlassPill
+      <GlassButton
         size="lg"
-        variant="accent"
+        variant="primary"
         onClick={openModal}
         disabled={!canCreate}
         title={canCreate ? undefined : 'Sign in with Google to create snippets'}
       >
         <Icon name="plus" />
         <span>Create snippet</span>
-      </GlassPill>
+      </GlassButton>
       {isFormVisible && (
         <Modal closeModal={closeModal}>
           <SnippetForm

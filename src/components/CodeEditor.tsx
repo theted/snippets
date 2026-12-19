@@ -155,8 +155,8 @@ const appOverlay = EditorView.theme({
     },
     // Tooltip (autocompletion popup)
     '.cm-tooltip': {
-        background: 'var(--color-glass-card)',
-        border: '1px solid var(--color-border)',
+        background: 'var(--color-well)',
+        border: '1px solid var(--color-line)',
         borderRadius: '0.9rem',
         backdropFilter: 'blur(16px)',
         boxShadow: '0 12px 40px oklch(0.04 0.01 258 / 0.6)',
@@ -228,7 +228,7 @@ const CodeEditor: React.FC<Props> = ({
 
     return (
         <div
-            className={`overflow-hidden rounded-[1.5rem] border border-[var(--color-border)] transition-[border-color,box-shadow] duration-300 focus-within:border-[oklch(0.62_0.16_240_/_0.65)] focus-within:[box-shadow:0_0_0_3px_oklch(0.71_0.17_244_/_0.14),inset_0_1px_0_oklch(0.77_0.12_235_/_0.08)]${className ? ` ${className}` : ''}`}
+            className={`overflow-hidden rounded-[1.5rem] border border-[var(--color-line)] transition-[border-color,box-shadow] duration-300 focus-within:border-[oklch(0.62_0.16_240_/_0.65)] focus-within:[box-shadow:0_0_0_3px_oklch(0.71_0.17_244_/_0.14),inset_0_1px_0_oklch(0.77_0.12_235_/_0.08)]${className ? ` ${className}` : ''}`}
             style={{
                 background:
                     'linear-gradient(160deg, oklch(0.18 0.022 254 / 0.38), oklch(0.14 0.018 255 / 0.48))',

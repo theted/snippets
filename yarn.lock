@@ -2807,9 +2807,8 @@ get-tsconfig@^4.7.0, get-tsconfig@^4.7.5:
     resolve-pkg-maps "^1.0.0"
 
 "glass-design-system@github:theted/glass-design-system":
-  version "0.1.0"
-  resolved "git+ssh://git@github.com/theted/glass-design-system.git#615835c14a1ca709f999e54691b3814628cb84e4"
-  integrity sha512-TchlrVMb6EksFMGGK3TP9KfqpbDan6mXSJoQNH91DJVaZfVVvI2+O3DBB3kK7ca76Mq7DpRHr9Gqgtj5vYFq4Q==
+  version "1.1.0"
+  resolved "git+ssh://git@github.com/theted/glass-design-system.git#595ea0a69d97796ec4cbecb3a9107c5bb81ca97b"
 
 glob-parent@^6.0.2:
   version "6.0.2"
