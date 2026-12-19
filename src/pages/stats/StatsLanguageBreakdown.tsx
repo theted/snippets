@@ -34,10 +34,9 @@ const StatsLanguageBreakdown = ({ languages, className = '' }: Props) => {
         </p>
       ) : (
         <GlassPanel
+          padding="none"
           intensity="subtle"
-          topGlow={false}
-          rounded="rounded-[1.8rem]"
-          className="p-4 md:p-5"
+          className="rounded-[1.8rem] p-4 md:p-5"
         >
           <div className="relative z-10 flex flex-col">
             {languages.map((language, index) => {
@@ -49,9 +48,9 @@ const StatsLanguageBreakdown = ({ languages, className = '' }: Props) => {
                   to={`/language/${language.language}`}
                   className={[
                     'group flex items-center gap-3 rounded-[1.2rem] px-2 py-3 transition-colors duration-200',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/60',
-                    'hover:bg-[var(--color-glass-row)]',
-                    index > 0 ? 'border-t border-[var(--color-border)]' : '',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-light)]/60',
+                    'hover:bg-[var(--color-fill-hover)]',
+                    index > 0 ? 'border-t border-[var(--color-line)]' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
@@ -62,7 +61,7 @@ const StatsLanguageBreakdown = ({ languages, className = '' }: Props) => {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="truncate text-sm text-[var(--color-text)] transition-colors duration-200 group-hover:text-[var(--color-accent-bright)] md:text-base">
+                      <span className="truncate text-sm text-[var(--color-text)] transition-colors duration-200 group-hover:text-[var(--color-info)] md:text-base">
                         {getLanguageLabel(language.language)}
                       </span>
                       <div className="flex shrink-0 items-baseline gap-3">
@@ -75,9 +74,9 @@ const StatsLanguageBreakdown = ({ languages, className = '' }: Props) => {
                       </div>
                     </div>
 
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--color-glass-row)]">
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--color-fill)]">
                       <div
-                        className="h-full rounded-full bg-[var(--color-accent)] transition-opacity duration-200 group-hover:opacity-100"
+                        className="h-full rounded-full bg-[var(--color-light)] transition-opacity duration-200 group-hover:opacity-100"
                         style={{ width: `${relativeUsage}%` }}
                       />
                     </div>

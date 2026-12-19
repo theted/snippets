@@ -21,14 +21,14 @@ const SIZE: Record<ChipSize, string> = {
  *   accent  — sapphire-tinted glass (active filter chips)
  */
 const VARIANT: Record<ChipVariant, string> = {
-  default: 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]',
-  accent:  'border-[oklch(0.62_0.16_240_/_0.5)] bg-[oklch(0.62_0.16_240_/_0.10)] text-[var(--color-accent-bright)]',
+  default: 'border-[var(--color-line)] bg-[var(--color-fill)] text-[var(--color-text-muted)]',
+  accent:  'border-[oklch(0.62_0.16_240_/_0.5)] bg-[oklch(0.62_0.16_240_/_0.10)] text-[var(--color-info)]',
 };
 
 /** Classes added when the chip has a click handler. */
 const INTERACTIVE = [
   'cursor-pointer transition-colors duration-200',
-  'hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-strong)] hover:text-[var(--color-text)]',
+  'hover:border-[var(--color-line-strong)] hover:bg-[var(--color-fill-hover)] hover:text-[var(--color-text)]',
 ].join(' ');
 
 type Props = {
@@ -94,7 +94,7 @@ const Chip: React.FC<Props> = ({
       onClick={handler as React.MouseEventHandler | undefined}
       title={title}
       className={[
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold uppercase text-bevel',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold uppercase',
         SIZE[size],
         VARIANT[variant],
         hasAction ? INTERACTIVE : '',

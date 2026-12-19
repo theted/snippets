@@ -91,13 +91,13 @@ const SnippetForm = ({
 
   return (
     <GlassPanel
+      padding="none"
       as="form"
       onSubmit={handleFormSubmit}
       onKeyDown={handleFormKeyDown}
       intensity="strong"
-      topGlow
-      rounded="rounded-[2.4rem]"
-      className="relative z-30 w-full p-8 md:p-12 lg:p-14"
+      glow
+      className="rounded-[2.4rem] relative z-30 w-full p-8 md:p-12 lg:p-14"
       style={{
         background:
           'linear-gradient(160deg, oklch(0.19 0.024 254 / 0.68), oklch(0.15 0.018 255 / 0.72))',

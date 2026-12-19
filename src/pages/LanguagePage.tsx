@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Snippets from './Snippets';
 import { getLanguageLabel } from '../utils/language';
@@ -28,10 +28,10 @@ const LanguagePage: React.FC = () => {
             All snippets written in {displayName}.
           </p>
           <div className="app-toolbar">
-            <GlassPill as={Link} to="/" size="lg" className="whitespace-nowrap">
+            <GlassButton as={Link} to="/" size="lg" className="whitespace-nowrap">
               <Icon name="home" />
               <span>All snippets</span>
-            </GlassPill>
+            </GlassButton>
           </div>
         </header>
         <Snippets key={language} initialLanguage={language} />

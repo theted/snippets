@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import Icon from '../Icon';
 
 const archiveLinks = [
@@ -17,7 +17,7 @@ type Props = {
 const ArchiveLinkPills = ({ size, className = '', onClick }: Props) => (
   <>
     {archiveLinks.map(({ to, icon, label }) => (
-      <GlassPill
+      <GlassButton
         key={to}
         as={Link}
         to={to}
@@ -27,7 +27,7 @@ const ArchiveLinkPills = ({ size, className = '', onClick }: Props) => (
       >
         <Icon name={icon} />
         <span>{label}</span>
-      </GlassPill>
+      </GlassButton>
     ))}
   </>
 );

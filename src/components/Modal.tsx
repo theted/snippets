@@ -5,7 +5,7 @@ import React, {
 } from 'react';
 import ReactDOM from 'react-dom';
 import { gsap } from 'gsap';
-import { GlassPill } from 'glass-design-system';
+import { GlassButton } from 'glass-design-system';
 import Icon from './Icon';
 
 type Props = PropsWithChildren<{
@@ -118,7 +118,7 @@ const Modal: React.FC<Props> = ({ closeModal, children }) => {
         {/* Click-outside target — stopPropagation on the card prevents bubbling */}
         <div className={classes.inner} onClick={closeModalCallback}>
           <div className={classes.content} onClick={(event) => event.stopPropagation()}>
-            <GlassPill
+            <GlassButton
               size="sm"
               className="absolute right-4 top-4 z-40"
               onClick={closeModalCallback}
@@ -126,7 +126,7 @@ const Modal: React.FC<Props> = ({ closeModal, children }) => {
             >
               <Icon name="cancel" style={{ fontSize: '0.8em' }} />
               Close
-            </GlassPill>
+            </GlassButton>
             {children}
           </div>
         </div>

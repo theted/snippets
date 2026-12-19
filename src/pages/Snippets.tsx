@@ -162,7 +162,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
 
       {languageFilter && (
         <div className="mt-4 flex items-center gap-2">
-          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-subtle)] text-bevel">
+          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-subtle)]">
             Filtered by
           </span>
           <Chip
@@ -207,7 +207,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
               closeModal={closeModal}
             />
           ) : (
-            <GlassPanel intensity="medium" className="flex min-h-[12rem] items-center justify-center p-8">
+            <GlassPanel padding="none" intensity="medium" className="flex min-h-[12rem] items-center justify-center p-8">
               <div className="relative z-10">
                 <SpinFigure />
               </div>

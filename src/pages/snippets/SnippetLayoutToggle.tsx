@@ -1,4 +1,4 @@
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import Icon, { type IconName } from '../../components/Icon';
 import type { SnippetLayout } from '../../config';
 import { LAYOUT_OPTIONS } from './snippetLayoutUtils';
@@ -20,22 +20,22 @@ const layoutIcons: Record<SnippetLayout, IconName> = {
 const SnippetLayoutToggle = ({ layout, onChange }: Props) => (
   <div className="mt-6 flex justify-end">
     <GlassPanel
+      padding="none"
       intensity="subtle"
-      rounded="rounded-[1.4rem]"
-      className="inline-flex items-center gap-1.5 px-3 py-2.5"
+      className="rounded-[1.4rem] inline-flex items-center gap-1.5 px-3 py-2.5"
     >
       {LAYOUT_OPTIONS.map((option) => (
-        <GlassPill
+        <GlassButton
           key={option}
           size="xs"
           className="whitespace-nowrap"
-          variant={layout === option ? 'active' : 'default'}
+          pressed={layout === option}
           onClick={() => onChange(option)}
           title={option}
         >
           <Icon name={layoutIcons[option]} />
           <span className="hidden sm:inline">{option}</span>
-        </GlassPill>
+        </GlassButton>
       ))}
     </GlassPanel>
   </div>

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import { useAuth } from '../../contexts/authContext';
 import { GOOGLE_AUTH_ENABLED } from '../../config';
 import type { AuthUser } from '../../types';
@@ -24,7 +24,7 @@ const SignedInMenu = ({ user, onSignOut }: SignedInMenuProps) => {
 
   return (
     <div ref={menuRef} className="relative">
-      <GlassPill
+      <GlassButton
         size="sm"
         onClick={() => setIsOpen((value) => !value)}
         aria-expanded={isOpen}
@@ -32,13 +32,13 @@ const SignedInMenu = ({ user, onSignOut }: SignedInMenuProps) => {
       >
         <AccountAvatar user={user} size="sm" />
         <span>{firstName}</span>
-      </GlassPill>
+      </GlassButton>
 
       {isOpen && (
         <GlassPanel
+          padding="none"
           intensity="strong"
-          rounded="rounded-[1.4rem]"
-          className="absolute right-0 top-full z-50 mt-2 w-72 p-5"
+          className="rounded-[1.4rem] absolute right-0 top-full z-50 mt-2 w-72 p-5"
         >
           <div className="relative z-10">
             <div className="flex items-center gap-3">
@@ -48,9 +48,9 @@ const SignedInMenu = ({ user, onSignOut }: SignedInMenuProps) => {
                 <p className="truncate text-xs text-[var(--color-text-muted)]">{user.email}</p>
               </div>
             </div>
-            <GlassPill size="sm" className="mt-5" onClick={() => { close(); void onSignOut(); }}>
+            <GlassButton size="sm" className="mt-5" onClick={() => { close(); void onSignOut(); }}>
               Sign out
-            </GlassPill>
+            </GlassButton>
           </div>
         </GlassPanel>
       )}

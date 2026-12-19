@@ -16,7 +16,7 @@ const HomeHero = ({ action }: Props) => {
     <section className="home-hero" aria-labelledby="home-title">
       <CodeBackdrop snippets={snippets} />
 
-      <GlassPanel intensity="medium" reveal rounded="rounded-[2.4rem]" className="home-hero__pane">
+      <GlassPanel padding="none" intensity="medium" reveal className="rounded-[2.4rem] home-hero__pane">
         <div className="relative z-10">
           <h1 id="home-title" className="home-hero__title">Snippets</h1>
           <p className="home-hero__lede">A personal archive of code worth keeping.</p>

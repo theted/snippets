@@ -11,7 +11,7 @@
 html {
   min-height: 100%;
   scrollbar-width: none; /* Firefox */
-  background-color: var(--color-bg, #0d1420);
+  background-color: var(--color-ground);
 }
 
 html::-webkit-scrollbar { display: none; } /* Chrome / Safari */

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { GlassPanel, GlassPill } from 'glass-design-system';
+import { GlassPanel, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Kicker from '../components/Kicker';
 import useEscapeToHome from '../hooks/useEscapeToHome';
@@ -113,16 +113,16 @@ const Privacy: React.FC = () => {
   return (
     <div className="App">
       <div className={classes.shell}>
-        <GlassPill as={Link} to="/" size="md">
+        <GlassButton as={Link} to="/" size="md">
           <Icon name="home" style={{ fontSize: '0.85em' }} />
           Back to archive
-        </GlassPill>
+        </GlassButton>
 
         <GlassPanel
+          padding="none"
           intensity="strong"
-          topGlow
-          rounded="rounded-[2.4rem]"
-          className="snippet-detail-enter p-8 md:p-10 lg:p-12"
+          glow
+          className="rounded-[2.4rem] snippet-detail-enter p-8 md:p-10 lg:p-12"
         >
           <div className="relative z-10">
             <Kicker className="text-[0.7rem] tracking-[0.38em]">Last updated {LAST_UPDATED}</Kicker>

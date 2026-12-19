@@ -18,14 +18,14 @@ type Props = {
 };
 
 const AccountAvatar = ({ user, size }: Props) => {
-  const base = `${sizes[size]} shrink-0 rounded-full border border-[var(--color-border-strong)]`;
+  const base = `${sizes[size]} shrink-0 rounded-full border border-[var(--color-line-strong)]`;
 
   return user.avatarUrl ? (
     <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${base} object-cover`} />
   ) : (
     <span
       aria-hidden="true"
-      className={`${base} inline-flex items-center justify-center bg-[var(--color-surface-strong)] font-semibold uppercase text-[var(--color-text)]`}
+      className={`${base} inline-flex items-center justify-center bg-[var(--color-fill-hover)] font-semibold uppercase text-[var(--color-text)]`}
     >
       {getInitials(user.displayName)}
     </span>
