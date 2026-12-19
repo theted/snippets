@@ -26,7 +26,13 @@ services:
       GOOGLE_AUTH_ENABLED: ${GOOGLE_AUTH_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-snippets_session}
-      SESSION_COOKIE_SECRET: ${SESSION_COOKIE_SECRET}
+      SESSION_COOKIE_SECRET: ${SESSION_COOKIE_SECRET:-}
+      # Production fails closed: with Google auth off, writes return 503 unless this is "true".
+      ALLOW_ANONYMOUS_WRITES: ${ALLOW_ANONYMOUS_WRITES:-false}
+      # Per-IP cap on POST/PUT/DELETE per minute (0 disables).
+      WRITE_RATE_LIMIT_PER_MINUTE: ${WRITE_RATE_LIMIT_PER_MINUTE:-30}
+      # Reverse-proxy hops in front of the API whose X-Forwarded-For is trusted (host nginx -> app nginx -> api = 1).
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

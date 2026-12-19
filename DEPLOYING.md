@@ -106,7 +106,11 @@ this file. Variables not listed here use the defaults shown in
 
 | Variable | Example | Description |
 |---|---|---|
-| `SESSION_COOKIE_SECRET` | *(random 32+ char string)* | Signs session cookies. **Must be changed from the default.** Generate with `openssl rand -hex 32`. |
+| `SESSION_COOKIE_SECRET` | *(random 32+ char string)* | Signs session cookies. **Must be changed from the default.** Generate with `openssl rand -hex 32`. If missing/default in production the API logs an error and uses a random per-process secret (sessions reset on restart). |
+| `GOOGLE_AUTH_ENABLED` | `true` | In production, if not `true`, write endpoints return 503 "auth not configured" unless `ALLOW_ANONYMOUS_WRITES=true`. |
+| `ALLOW_ANONYMOUS_WRITES` | `false` | Explicit opt-in to open writes in production without Google auth. |
+| `WRITE_RATE_LIMIT_PER_MINUTE` | `30` | Per-IP limit for POST/PUT/DELETE (429); `0` disables. |
+| `TRUST_PROXY_HOPS` | `1` | Proxy hops whose `X-Forwarded-For` is trusted. |
 | `CORS_ORIGIN` | `https://snippets.example.com` | Restricts CORS to your domain. If omitted, all origins are allowed (unsafe in production). |
 
 ### Required for database backend

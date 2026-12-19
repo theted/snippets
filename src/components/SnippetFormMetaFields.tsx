@@ -9,7 +9,7 @@ import {
   type InputChangeEvent,
   type SnippetFormErrors,
 } from './snippetFormUtils';
-import type { SnippetFormValues } from '../types';
+import { SNIPPET_LIMITS, type SnippetFormValues } from '../types';
 
 type Props = {
   formState: SnippetFormValues;
@@ -48,6 +48,7 @@ const SnippetFormMetaFields = ({
         name="title"
         value={formState.title}
         placeholder="Title"
+        maxLength={SNIPPET_LIMITS.title}
         onChange={onInputChange}
         onBlur={() => onBlurField('title')}
       />
@@ -62,6 +63,7 @@ const SnippetFormMetaFields = ({
         id="snippet-description"
         name="description"
         placeholder="Description (optional)"
+        maxLength={SNIPPET_LIMITS.description}
         onChange={onInputChange}
         onBlur={() => onBlurField('description')}
         rows={4}

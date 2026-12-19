@@ -2,37 +2,53 @@ import { Snippet } from '../../src/types';
 
 type CacheEntry = { snippets: Snippet[]; cachedAt: number };
 
+const DEFAULT_KEY = '';
+
+/** TTL cache of unfiltered list results, keyed by every param that changes the result (sort/order). */
 export class SnippetCache {
-  private entry: CacheEntry | null = null;
+  private entries = new Map<string, CacheEntry>();
   private readonly ttlMs: number;
 
   constructor(ttlMs = 10 * 60_000) {
     this.ttlMs = ttlMs;
   }
 
-  get(): Snippet[] | null {
-    if (!this.entry) return null;
-    if (Date.now() > this.entry.cachedAt + this.ttlMs) {
-      this.entry = null;
+  private live(key: string): CacheEntry | null {
+    const entry = this.entries.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.cachedAt + this.ttlMs) {
+      this.entries.delete(key);
       return null;
     }
-    return this.entry.snippets;
+    return entry;
   }
 
-  set(snippets: Snippet[]): void {
-    this.entry = { snippets, cachedAt: Date.now() };
+  get(key = DEFAULT_KEY): Snippet[] | null {
+    return this.live(key)?.snippets ?? null;
+  }
+
+  set(snippets: Snippet[], key = DEFAULT_KEY): void {
+    this.entries.set(key, { snippets, cachedAt: Date.now() });
   }
 
   invalidate(): void {
-    this.entry = null;
+    this.entries.clear();
+  }
+
+  private newest(): CacheEntry | null {
+    let best: CacheEntry | null = null;
+    for (const key of [...this.entries.keys()]) {
+      const entry = this.live(key);
+      if (entry && (!best || entry.cachedAt > best.cachedAt)) best = entry;
+    }
+    return best;
   }
 
   get count(): number {
-    return this.get()?.length ?? 0;
+    return this.newest()?.snippets.length ?? 0;
   }
 
   get cachedAt(): number | null {
-    if (!this.entry || Date.now() > this.entry.cachedAt + this.ttlMs) return null;
-    return this.entry.cachedAt;
+    return this.newest()?.cachedAt ?? null;
   }
 }
