@@ -11,6 +11,7 @@ import { createDrizzleDb } from './database/db';
 import { getConfig } from './config';
 import { proxyTrust } from './proxyTrust';
 import { createPostgresSnippetStore } from './database/postgresSnippetStore';
+import { TagsUnavailableError } from './database/snippetStore';
 import { registerAuthRoutes } from './routes/auth';
 import { registerSnippetRoutes } from './routes/snippets';
 import { registerWriteRateLimit } from './rateLimit';
@@ -48,6 +49,7 @@ export const buildApp = async () => {
     origin: config.corsOrigin,
     credentials: config.corsOrigin !== '*',
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    exposedHeaders: ['X-Total-Count', 'X-Next-Cursor'],
   });
 
   if (!googleAuthService) {
@@ -71,6 +73,12 @@ export const buildApp = async () => {
       reply.status(400).send({
         errors: [error.issues[0]?.message ?? 'Invalid request.'],
       });
+      return;
+    }
+
+    if (error instanceof TagsUnavailableError) {
+      app.log.error('A snippet with tags was refused: apply db/migrations/007_create_snippet_tags.sql.');
+      reply.status(503).send({ errors: [error.message] });
       return;
     }
 

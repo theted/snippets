@@ -20,6 +20,7 @@ export const EMPTY_FORM_STATE: SnippetFormValues = {
   content: '',
   description: '',
   language: DEFAULT_LANGUAGE,
+  tags: [],
 };
 
 export const snippetFormClasses = {

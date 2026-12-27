@@ -287,6 +287,12 @@ host nginx, see `deploy/nginx-site.conf.example`.
 
 The migration script is idempotent — every SQL file uses `IF NOT EXISTS` or
 equivalent guards. Re-running it against an already-migrated database is safe.
+Each file is applied as a whole or not at all, and the script stops at the first
+one that fails.
+
+Tags need `007_create_snippet_tags.sql`. Until it has run, everything else works:
+the site shows no tags, and saving one gives an error that says so. The API
+notices the new table by itself, without a restart.
 
 ```bash
 ssh $EC2_USER@$EC2_HOST

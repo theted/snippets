@@ -1,28 +1,51 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
-import { CreateSnippet, SNIPPET_LIMITS, Snippet } from '../../src/types';
-import { SnippetCache } from '../cache/snippetCache';
-import { SnippetStore } from '../database/snippetStore';
+import { SNIPPET_LIMITS, Snippet } from '../../src/types';
+import { normalizeTags } from '../../src/utils/tags';
+import { SnippetCache, SnippetPage } from '../cache/snippetCache';
+import { ListSnippetsOptions, SnippetStore } from '../database/snippetStore';
 
 const DEFAULT_LANGUAGE = 'javascript';
 
 const MAX_QUERY_LENGTH = 200;
+const MAX_PAGE_SIZE = 100;
+const MAX_IDS = 500;
+/** Before normalizing: room for a "#" and stray spaces. */
+const MAX_RAW_TAG_LENGTH = SNIPPET_LIMITS.tag * 2;
 
 /** Postgres text cannot hold NUL, so reject it up front with a 400. */
 const storable = (value: string) => !value.includes('\u0000');
 const NOT_STORABLE = 'Text cannot contain NUL characters';
 
-const listQuerySchema = z.object({
-  q: z.string().max(MAX_QUERY_LENGTH, `Search must be ${MAX_QUERY_LENGTH} characters or fewer`)
-    .refine(storable, NOT_STORABLE).optional(),
-  language: z.string().max(SNIPPET_LIMITS.language).refine(storable, NOT_STORABLE).optional(),
-  _sort: z.literal('id').optional(),
-  _order: z.enum(['asc', 'desc']).optional(),
+const snippetIdSchema = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+
+/** ?tag=a&tag=b gives an array, ?tag=a a string. */
+const listOf = <T extends z.ZodType>(item: T, max: number) => z.preprocess(
+  (value) => (value === undefined || Array.isArray(value) ? value : [value]),
+  z.array(item).max(max).optional(),
+);
+
+const tagSchema = z.string().max(MAX_RAW_TAG_LENGTH, `A tag must be ${SNIPPET_LIMITS.tag} characters or fewer`)
+  .refine(storable, NOT_STORABLE);
+
+const languageSchema = z.string().max(SNIPPET_LIMITS.language).refine(storable, NOT_STORABLE);
+
+const facetsQuerySchema = z.object({
+  language: languageSchema.optional(),
+  tag: listOf(tagSchema, SNIPPET_LIMITS.tags),
 });
 
-const snippetParamsSchema = z.object({
-  id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+const listQuerySchema = facetsQuerySchema.extend({
+  q: z.string().max(MAX_QUERY_LENGTH, `Search must be ${MAX_QUERY_LENGTH} characters or fewer`)
+    .refine(storable, NOT_STORABLE).optional(),
+  id: listOf(snippetIdSchema, MAX_IDS),
+  _sort: z.literal('id').optional(),
+  _order: z.enum(['asc', 'desc']).optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
+  cursor: snippetIdSchema.optional(),
 });
+
+const snippetParamsSchema = z.object({ id: snippetIdSchema });
 
 const snippetInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required')
@@ -39,15 +62,34 @@ const snippetInputSchema = z.object({
     .max(SNIPPET_LIMITS.language, `Language must be ${SNIPPET_LIMITS.language} characters or fewer`)
     .refine(storable, NOT_STORABLE)
     .default(DEFAULT_LANGUAGE),
+  // Optional, so a client from before tags leaves them alone.
+  tags: z.array(tagSchema).max(SNIPPET_LIMITS.tags * 2).transform(normalizeTags)
+    .refine((tags) => tags.length <= SNIPPET_LIMITS.tags, `A snippet can have ${SNIPPET_LIMITS.tags} tags`)
+    .refine(
+      (tags) => tags.every((tag) => tag.length <= SNIPPET_LIMITS.tag),
+      `A tag must be ${SNIPPET_LIMITS.tag} characters or fewer`,
+    )
+    .optional(),
 });
 
-const normalizeSnippetInput = (input: z.infer<typeof snippetInputSchema>): CreateSnippet => {
-  return {
-    title: input.title,
-    content: input.content,
-    description: input.description,
-    language: input.language,
-  };
+/** One row more than asked for tells whether there is a next page. */
+const loadPage = async (
+  store: SnippetStore,
+  { limit, ...options }: ListSnippetsOptions,
+): Promise<SnippetPage> => {
+  if (limit === undefined) {
+    const snippets = await store.listSnippets(options);
+    return { snippets, total: snippets.length, nextCursor: null };
+  }
+
+  const { cursor, order, ...filter } = options;
+  const [rows, total] = await Promise.all([
+    store.listSnippets({ ...options, limit: limit + 1 }),
+    store.countSnippets(filter),
+  ]);
+  const snippets = rows.slice(0, limit);
+
+  return { snippets, total, nextCursor: rows.length > limit ? snippets[limit - 1].id : null };
 };
 
 export const registerSnippetRoutes = async (
@@ -83,30 +125,32 @@ export const registerSnippetRoutes = async (
 
   app.get('/health', async () => ({ ok: true }));
 
-  app.get('/snippets', async (request) => {
-    const query = listQuerySchema.parse(request.query);
-    const isUnfiltered = !query.q && !query.language;
+  /**
+   * A plain array, whole unless `limit` is given: clients from before paging read it as is.
+   * X-Total-Count and X-Next-Cursor (absent on the last page) carry the rest.
+   */
+  app.get('/snippets', async (request, reply) => {
+    const { q, language, tag, id, limit, cursor, _order: order = 'desc' } = listQuerySchema.parse(request.query);
+    const isUnfiltered = !q && !language && !tag && !id && !cursor;
+    // Key by everything else that changes the result.
+    const cacheKey = `${order}:${limit ?? 'all'}`;
 
-    // Key by everything that changes the result (order/sort), not just "unfiltered".
-    const cacheKey = `${query._sort ?? ''}:${query._order ?? ''}`;
-
-    if (isUnfiltered) {
-      const cached = cache.get(cacheKey);
-      if (cached) return cached;
+    let page = isUnfiltered ? cache.get(cacheKey) : null;
+    if (!page) {
+      page = await loadPage(store, {
+        query: q, language, tags: tag && normalizeTags(tag), ids: id, order, limit, cursor,
+      });
+      if (isUnfiltered) cache.set(page, cacheKey);
     }
 
-    const snippets = await store.listSnippets({
-      query: query.q,
-      language: query.language,
-      sortBy: query._sort,
-      order: query._order,
-    });
+    reply.header('X-Total-Count', page.total);
+    if (page.nextCursor !== null) reply.header('X-Next-Cursor', page.nextCursor);
+    return page.snippets;
+  });
 
-    if (isUnfiltered) {
-      cache.set(snippets, cacheKey);
-    }
-
-    return snippets;
+  app.get('/snippets/facets', async (request) => {
+    const { language, tag } = facetsQuerySchema.parse(request.query);
+    return store.getFacets({ language, tags: tag && normalizeTags(tag) });
   });
 
   app.get('/snippets/:id', async (request, reply) => {
@@ -122,7 +166,7 @@ export const registerSnippetRoutes = async (
   });
 
   app.post('/snippets', { preHandler: requireUser }, async (request, reply) => {
-    const payload = normalizeSnippetInput(snippetInputSchema.parse(request.body));
+    const payload = snippetInputSchema.parse(request.body);
     const snippet = await store.createSnippet(payload, request.authUser?.id ?? null);
     cache.invalidate();
     reply.status(201);
@@ -130,7 +174,7 @@ export const registerSnippetRoutes = async (
   });
 
   app.put('/snippets/:id', { preHandler: requireUser }, async (request, reply) => {
-    const payload = normalizeSnippetInput(snippetInputSchema.parse(request.body));
+    const payload = snippetInputSchema.parse(request.body);
     const existing = await findOwnedSnippet(request, reply);
     if (!existing) return reply;
 

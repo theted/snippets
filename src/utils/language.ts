@@ -1,4 +1,4 @@
-import { LANGUAGE_MAP } from '../config';
+import { LANGUAGE_MAP } from '../languageNames';
 
 const formatFallbackLanguageName = (language: string) =>
   language
