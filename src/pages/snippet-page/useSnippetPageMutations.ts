@@ -3,7 +3,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { useMutation, type QueryClient } from '@tanstack/react-query';
 import { remove, update } from '../../utils/api';
 import { getLastList } from '../../utils/scrollMemory';
-import { invalidateSnippetQueries } from '../../utils/snippetQueryCache';
+import { forgetSnippet, invalidateSnippetQueries } from '../../utils/snippetQueryCache';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../../types';
 import { animateElement, setHomeRestoreFlag } from './snippetPageUtils';
 
@@ -84,7 +84,7 @@ const useSnippetPageMutations = ({
       });
     },
     onSuccess: async () => {
-      await invalidateSnippetQueries(queryClient);
+      await forgetSnippet(queryClient, getRequiredSnippetId(snippetId));
       setHomeRestoreFlag();
       const { path, state } = getLastList();
       navigate(path, { state });

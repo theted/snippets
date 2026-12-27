@@ -32,10 +32,11 @@ vi.mock('gsap', () => ({
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
-// invalidateSnippetQueries wraps queryClient.invalidateQueries — stub it out
+// These wrap queryClient.invalidateQueries — stub them out
 // so mutations resolve immediately without triggering real cache logic.
 vi.mock('../utils/snippetQueryCache', () => ({
   invalidateSnippetQueries: vi.fn().mockResolvedValue(undefined),
+  forgetSnippet: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockSnippet = {

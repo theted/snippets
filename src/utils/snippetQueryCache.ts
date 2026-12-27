@@ -78,3 +78,12 @@ export const removeSnippetFromLists = (queryClient: QueryClient, snippetId: Snip
 export const invalidateSnippetQueries = (queryClient: QueryClient) => {
   return queryClient.invalidateQueries({ queryKey: snippetKeys.all });
 };
+
+/**
+ * After a delete from the snippet's own page: that page is still on screen, so asking
+ * for the snippet again would only fail, and hold up the way back to the list.
+ */
+export const forgetSnippet = async (queryClient: QueryClient, snippetId: SnippetId): Promise<void> => {
+  removeSnippetFromLists(queryClient, snippetId);
+  await queryClient.invalidateQueries({ queryKey: snippetKeys.all, refetchType: 'none' });
+};
