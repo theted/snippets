@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
+import { gsap } from 'gsap';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
@@ -322,3 +323,54 @@ test.each(['cascade', 'grid', 'stream'] as const)(
     });
   },
 );
+
+test('keeps what was typed after a failed save, even once the error message has gone', async () => {
+  const timeline = vi.mocked(gsap.timeline).getMockImplementation();
+  // Run the toast's own dismiss callback shortly, instead of after its hold time.
+  vi.mocked(gsap.timeline).mockImplementation(() => ({
+    fromTo: vi.fn(), to: vi.fn(), call: (dismiss: () => void) => { setTimeout(dismiss, 1500); }, kill: vi.fn(),
+  }) as unknown as gsap.core.Timeline);
+  const described = mockSnippets.map((snippet) => ({ ...snippet, description: 'About it' }));
+  vi.mocked(api.get).mockImplementation(async (url: string) => (url === 'snippets/1' ? described[0] : described));
+  vi.mocked(api.update).mockRejectedValue(new Error('Server said no'));
+  const user = userEvent.setup();
+  renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
+
+  await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+  await user.type(await screen.findByPlaceholderText('Title'), ' changed');
+  await user.click(screen.getByRole('button', { name: /^update$/i }));
+  await screen.findByText(/save failed/i);
+  await user.type(screen.getByPlaceholderText('Title'), ' and again');
+
+  await waitFor(() => expect(screen.queryByText(/save failed/i)).not.toBeInTheDocument(), { timeout: 4000 });
+
+  expect(screen.getByPlaceholderText('Title')).toHaveValue('First snippet changed and again');
+  vi.mocked(gsap.timeline).mockImplementation(timeline!);
+});
+
+test('puts the search field back in step with the address on going Back', async () => {
+  const Page = () => {
+    const { language } = useParams<{ language: string }>();
+    const navigate = useNavigate();
+    return (
+      <>
+        <button type="button" onClick={() => navigate(-1)}>back</button>
+        <Snippets initialLanguage={language} />
+      </>
+    );
+  };
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/language/javascript?q=const', '/language/python']} initialIndex={1}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Routes><Route path="/language/:language" element={<Page />} /></Routes>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+
+  await user.click(screen.getByRole('button', { name: 'back' }));
+
+  await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('const'));
+});

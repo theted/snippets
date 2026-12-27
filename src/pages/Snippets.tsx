@@ -1,7 +1,9 @@
 import {
   useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
 } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  useLocation, useNavigate, useNavigationType, useSearchParams,
+} from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { GlassButton, GlassPanel } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
@@ -63,11 +65,21 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
   const isMobile = useIsMobile();
+  // What a failed save was trying to store: the form keeps it until it is closed.
+  const [draft, setDraft] = useState<SnippetRecord | null>(null);
   const [capturedEditError, setCapturedEditError] = useState<string | null>(null);
 
   // The field owns the text: the router applies URL changes in a transition, which
   // drops keystrokes from a controlled input. The URL only keeps a copy.
   const [query, setQueryText] = useState(() => searchParams.get('q') ?? '');
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
+
+  // Typing replaces the history entry; anything else (Back, a link) brings its own search.
+  useEffect(() => {
+    if (navigationType !== 'REPLACE') setQueryText(searchParams.get('q') ?? '');
+  }, [locationKey, navigationType, searchParams]);
+
   const languageFilter = initialLanguage ?? null;
   const effectiveLayout: SnippetLayout = isMobile ? 'stream' : layout;
   // Every snippet is already here, so filtering happens as you type.
@@ -110,14 +122,17 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const {
     mutate: updateSnippetMutation,
     error: updateError,
-    variables: attemptedUpdate,
     reset: resetUpdate,
   } = useUpdateSnippetMutation({
     onMutate: () => {
       lastEditingIdRef.current = editingId;
       setEditingId(null);
+      setDraft(null);
     },
-    onError: () => setEditingId(lastEditingIdRef.current),
+    onError: (attempted) => {
+      setDraft(attempted);
+      setEditingId(lastEditingIdRef.current);
+    },
   });
 
   useEffect(() => {
@@ -139,6 +154,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
 
   const closeModal = () => {
     setEditingId(null);
+    setDraft(null);
     resetUpdate();
     setCapturedEditError(null);
   };
@@ -234,7 +250,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         <Modal closeModal={closeModal}>
           {editingSnippetData ? (
             <SnippetForm
-              defaultValues={updateError ? attemptedUpdate : editingSnippetData}
+              defaultValues={draft ?? editingSnippetData}
               isEditing
               onSubmit={updateSnippet}
               closeModal={closeModal}

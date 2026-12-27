@@ -14,6 +14,7 @@ type Params = {
   navigate: NavigateFn;
   setIsEditing: (value: boolean) => void;
   contentRef: RefObject<HTMLDivElement | null>;
+  onSaveFailed: (attempted: SnippetFormValues) => void;
 };
 
 const getRequiredSnippetId = (snippetId: SnippetId | null) => {
@@ -39,6 +40,7 @@ const useSnippetPageMutations = ({
   navigate,
   setIsEditing,
   contentRef,
+  onSaveFailed,
 }: Params) => {
   const updateMutation = useMutation({
     mutationFn: (formValues: SnippetFormValues) =>
@@ -49,7 +51,8 @@ const useSnippetPageMutations = ({
     onMutate: () => {
       setIsEditing(false);
     },
-    onError: () => {
+    onError: (_error, attempted) => {
+      onSaveFailed(attempted);
       setIsEditing(true);
     },
     onSuccess: async () => {
@@ -90,7 +93,6 @@ const useSnippetPageMutations = ({
   return {
     updateSnippet: updateMutation.mutate,
     updateError: updateMutation.error,
-    attemptedUpdate: updateMutation.variables,
     resetUpdate: updateMutation.reset,
     deleteSnippet: deleteMutation.mutate,
     deleteError: deleteMutation.error,
