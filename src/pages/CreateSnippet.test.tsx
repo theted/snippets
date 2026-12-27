@@ -20,7 +20,7 @@ vi.mock('../utils/api', () => ({
   remove: vi.fn(),
 }));
 
-function renderCreateSnippet() {
+const renderCreateSnippet = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -30,7 +30,7 @@ function renderCreateSnippet() {
       <CreateSnippet />
     </QueryClientProvider>,
   );
-}
+};
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -86,4 +86,18 @@ test('calls post with the correct snippet data on save', async () => {
       expect.objectContaining({ title: 'Hello world', content: 'console.log("hi")' }),
     );
   });
+});
+
+test('keeps what was typed when saving fails', async () => {
+  vi.mocked(api.post).mockRejectedValue(new Error('You must be signed in to do that.'));
+
+  renderCreateSnippet();
+  fireEvent.click(screen.getByRole('button', { name: /create snippet/i }));
+  fireEvent.change(await screen.findByLabelText(/^title$/i), { target: { value: 'Hard-won' } });
+  fireEvent.change(screen.getByLabelText(/^code$/i), { target: { value: 'x = 1' } });
+  fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/must be signed in/i);
+  expect(screen.getByLabelText(/^code$/i)).toHaveValue('x = 1');
+  expect(screen.getByLabelText(/^title$/i)).toHaveValue('Hard-won');
 });

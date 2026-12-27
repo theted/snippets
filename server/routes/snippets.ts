@@ -6,45 +6,56 @@ import { SnippetStore } from '../database/snippetStore';
 
 const DEFAULT_LANGUAGE = 'javascript';
 
+const MAX_QUERY_LENGTH = 200;
+
+/** Postgres text cannot hold NUL, so reject it up front with a 400. */
+const storable = (value: string) => !value.includes('\u0000');
+const NOT_STORABLE = 'Text cannot contain NUL characters';
+
 const listQuerySchema = z.object({
-  q: z.string().optional(),
-  language: z.string().optional(),
+  q: z.string().max(MAX_QUERY_LENGTH, `Search must be ${MAX_QUERY_LENGTH} characters or fewer`)
+    .refine(storable, NOT_STORABLE).optional(),
+  language: z.string().max(SNIPPET_LIMITS.language).refine(storable, NOT_STORABLE).optional(),
   _sort: z.literal('id').optional(),
   _order: z.enum(['asc', 'desc']).optional(),
 });
 
 const snippetParamsSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
 const snippetInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required')
-    .max(SNIPPET_LIMITS.title, `Title must be ${SNIPPET_LIMITS.title} characters or fewer`),
+    .max(SNIPPET_LIMITS.title, `Title must be ${SNIPPET_LIMITS.title} characters or fewer`)
+    .refine(storable, NOT_STORABLE),
   content: z.string().trim().min(1, 'Content is required')
-    .max(SNIPPET_LIMITS.content, `Content must be ${SNIPPET_LIMITS.content} characters or fewer`),
+    .max(SNIPPET_LIMITS.content, `Content must be ${SNIPPET_LIMITS.content} characters or fewer`)
+    .refine(storable, NOT_STORABLE),
   description: z.string()
     .max(SNIPPET_LIMITS.description, `Description must be ${SNIPPET_LIMITS.description} characters or fewer`)
+    .refine(storable, NOT_STORABLE)
     .optional().default(''),
   language: z.string().trim().min(1)
     .max(SNIPPET_LIMITS.language, `Language must be ${SNIPPET_LIMITS.language} characters or fewer`)
+    .refine(storable, NOT_STORABLE)
     .default(DEFAULT_LANGUAGE),
 });
 
-function normalizeSnippetInput(input: z.infer<typeof snippetInputSchema>): CreateSnippet {
+const normalizeSnippetInput = (input: z.infer<typeof snippetInputSchema>): CreateSnippet => {
   return {
     title: input.title,
     content: input.content,
     description: input.description,
     language: input.language,
   };
-}
+};
 
-export async function registerSnippetRoutes(
+export const registerSnippetRoutes = async (
   app: FastifyInstance,
   store: SnippetStore,
   cache: SnippetCache,
   requireUser: preHandlerHookHandler,
-) {
+) => {
   /**
    * Loads a snippet the current user may modify, or sends 404/403.
    * `authUser` is only null when auth is disabled, in which case anyone may
@@ -151,4 +162,4 @@ export async function registerSnippetRoutes(
     reply.status(204);
     return null;
   });
-}
+};

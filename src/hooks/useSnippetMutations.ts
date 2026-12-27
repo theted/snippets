@@ -13,15 +13,15 @@ type UpdateOptions = {
     onMutate?: () => void;
     /** Called after cache invalidation completes successfully. */
     onSuccess?: () => void;
-    /** Called after the optimistic rollback. */
-    onError?: () => void;
+    /** Called after the optimistic rollback, with what was being saved. */
+    onError?: (attempted: ISnippet) => void;
 };
 
 /**
  * Deletes a snippet with an optimistic list update.
  * Snapshots all list caches before mutating, rolls back on error.
  */
-export function useDeleteSnippetMutation(options?: DeleteOptions) {
+export const useDeleteSnippetMutation = (options?: DeleteOptions) => {
     const queryClient = useQueryClient();
     return useMutation<void, Error, SnippetId, { previousSnippets: SnippetListSnapshot }>({
         mutationFn: (id) => remove('snippets', id),
@@ -38,13 +38,13 @@ export function useDeleteSnippetMutation(options?: DeleteOptions) {
             await invalidateSnippetQueries(queryClient);
         },
     });
-}
+};
 
 /**
  * Updates a snippet with an optimistic patch on both list and detail caches.
  * Rolls back both caches on error.
  */
-export function useUpdateSnippetMutation(options?: UpdateOptions) {
+export const useUpdateSnippetMutation = (options?: UpdateOptions) => {
     const queryClient = useQueryClient();
     return useMutation<ISnippet, Error, ISnippet, { lists: SnippetListSnapshot; detail: SnippetDetailSnapshot }>({
         mutationFn: (data) => update<ISnippet, ISnippet>(`snippets/${data.id}`, data),
@@ -53,14 +53,14 @@ export function useUpdateSnippetMutation(options?: UpdateOptions) {
             options?.onMutate?.();
             return snapshot;
         },
-        onError: (_error, _updated, context) => {
+        onError: (_error, updated, context) => {
             restoreSnippetLists(queryClient, context?.lists);
             if (context?.detail) restoreSnippetDetail(queryClient, context.detail);
-            options?.onError?.();
+            options?.onError?.(updated);
         },
         onSuccess: async () => {
             await invalidateSnippetQueries(queryClient);
             options?.onSuccess?.();
         },
     });
-}
+};

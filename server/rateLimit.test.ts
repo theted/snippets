@@ -1,10 +1,11 @@
 // @vitest-environment node
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
+import { proxyTrust } from './proxyTrust';
 import { registerWriteRateLimit } from './rateLimit';
 
-const build = async (perMinute: number, now: () => number, trustProxy: boolean | number = false) => {
-  const app = Fastify({ trustProxy });
+const build = async (perMinute: number, now: () => number, hops = 0) => {
+  const app = Fastify({ trustProxy: proxyTrust(hops) });
   registerWriteRateLimit(app, perMinute, now);
   app.get('/x', async () => ({ ok: true }));
   app.post('/x', async () => ({ ok: true }));
@@ -41,6 +42,16 @@ describe('write rate limit', () => {
     expect((await post('1.1.1.1')).statusCode).toBe(200);
     expect((await post('1.1.1.1')).statusCode).toBe(429);
     expect((await post('2.2.2.2')).statusCode).toBe(200);
+  });
+
+  it('ignores X-Forwarded-For from a peer that is not on a private network', async () => {
+    const app = await build(1, () => 0, 1);
+    const post = (spoofed: string) => app.inject({
+      method: 'POST', url: '/x', remoteAddress: '203.0.113.9', headers: { 'x-forwarded-for': spoofed },
+    });
+
+    expect((await post('1.1.1.1')).statusCode).toBe(200);
+    expect((await post('2.2.2.2')).statusCode).toBe(429);
   });
 
   it('is disabled with 0', async () => {

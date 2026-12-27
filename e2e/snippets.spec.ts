@@ -21,13 +21,13 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 // API helpers
 // ---------------------------------------------------------------------------
 
-function apiUrl(): string {
+const apiUrl = (): string => {
   const explicit = process.env.E2E_API_URL;
   if (explicit) return explicit.replace(/\/$/, '');
   // Deployed stacks proxy the API under /api on the frontend host.
   const base = (process.env.E2E_BASE_URL ?? '').replace(/\/$/, '');
   return `${base}/api`;
-}
+};
 
 interface SnippetPayload {
   title: string;
@@ -41,41 +41,41 @@ interface Snippet extends Required<SnippetPayload> {
 }
 
 /** GET /auth/session → whether writes require a Google sign-in. */
-async function isAuthEnabled(request: APIRequestContext): Promise<boolean> {
+const isAuthEnabled = async (request: APIRequestContext): Promise<boolean> => {
   const response = await request.get(`${apiUrl()}/auth/session`);
   // The json-server mock API has no /auth routes, and its writes are open.
   if (response.status() === 404) return false;
   expect(response.ok(), `API session check failed: ${response.status()}`).toBeTruthy();
   const { authEnabled } = await response.json();
   return authEnabled === true;
-}
+};
 
 /** GET /snippets */
-async function apiListSnippets(request: APIRequestContext): Promise<Snippet[]> {
+const apiListSnippets = async (request: APIRequestContext): Promise<Snippet[]> => {
   const response = await request.get(`${apiUrl()}/snippets`);
   expect(response.ok(), `API list failed: ${response.status()}`).toBeTruthy();
   return response.json() as Promise<Snippet[]>;
-}
+};
 
 /** POST /snippets → newly created snippet */
-async function apiCreateSnippet(request: APIRequestContext, payload: SnippetPayload): Promise<Snippet> {
+const apiCreateSnippet = async (request: APIRequestContext, payload: SnippetPayload): Promise<Snippet> => {
   const response = await request.post(`${apiUrl()}/snippets`, { data: payload });
   expect(response.ok(), `API create failed: ${response.status()}`).toBeTruthy();
   return response.json() as Promise<Snippet>;
-}
+};
 
 /** DELETE /snippets/:id */
-async function apiDeleteSnippet(request: APIRequestContext, id: number): Promise<void> {
+const apiDeleteSnippet = async (request: APIRequestContext, id: number): Promise<void> => {
   await request.delete(`${apiUrl()}/snippets/${id}`);
-}
+};
 
 // ---------------------------------------------------------------------------
 // Unique test titles so parallel CI runs don't collide.
 // ---------------------------------------------------------------------------
 
-function uniqueTitle(base: string): string {
+const uniqueTitle = (base: string): string => {
   return `[E2E] ${base} ${Date.now()}`;
-}
+};
 
 // No snippet has this id, so a write that slips past auth still changes nothing.
 const MISSING_SNIPPET_ID = 2147483647;

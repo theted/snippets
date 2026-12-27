@@ -10,9 +10,9 @@ export type ChipVariant = 'default' | 'accent';
  *   md — standalone filter chips and display contexts
  */
 const SIZE: Record<ChipSize, string> = {
-  xs: 'px-2 py-0.5 text-[0.55rem] tracking-[0.16em]',
-  sm: 'px-2.5 py-1 text-[0.60rem] tracking-[0.20em]',
-  md: 'px-4 py-2 text-[0.68rem] tracking-[0.24em]',
+  xs: 'px-2 py-0.5 text-xs',
+  sm: 'px-2.5 py-1 text-[0.8125rem]',
+  md: 'px-4 py-2 text-sm',
 };
 
 /**
@@ -94,7 +94,7 @@ const Chip: React.FC<Props> = ({
       onClick={handler as React.MouseEventHandler | undefined}
       title={title}
       className={[
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold uppercase',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium',
         SIZE[size],
         VARIANT[variant],
         hasAction ? INTERACTIVE : '',

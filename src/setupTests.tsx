@@ -9,9 +9,12 @@ import React from 'react';
 // language grammars + themes). Replacing it with a lightweight stub cuts the
 // test import phase from ~28 s to a few seconds without affecting any
 // assertions — no test cares about syntax colouring.
-vi.mock('react-syntax-highlighter', () => ({
+vi.mock('react-syntax-highlighter/dist/esm/light', () => ({
   // Return children as-is; React 18+ allows string/number returns from components.
-  default: ({ children }: { children: string }) => children,
+  default: Object.assign(
+    ({ children }: { children: string }) => children,
+    { registerLanguage: () => {} },
+  ),
 }));
 
 // The styles module has 90+ named theme exports. Vitest v4 validates every

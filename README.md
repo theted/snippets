@@ -2,13 +2,17 @@
 
 A lightweight web app for storing and browsing code snippets, built with React 19, TypeScript, and Vite.
 
-![The Snippets home page: a search for "sort" lists four matching snippets, above a grid of syntax-highlighted snippet cards](docs/screenshot.webp)
+![The Snippets home page: a search field and language filters above a grid of highlighted code with line numbers](docs/screenshot.webp)
+
+Search covers titles, descriptions, code and language. From the keyboard: `/`
+searches, `j` / `k` move between snippets, `c` copies, `f` saves and `Enter`
+opens.
 
 ---
 
 ## Requirements
 
-- [Node.js](https://nodejs.org/) ≥ 20.19 (use [nvm](https://github.com/nvm-sh/nvm): `nvm use`)
+- [Node.js](https://nodejs.org/) ≥ 22 (use [nvm](https://github.com/nvm-sh/nvm): `nvm use`)
 - npm ≥ 10
 
 ---
@@ -125,7 +129,8 @@ Current behavior:
 
 - Google users can sign in
 - user records are stored in Postgres
-- snippet posting is still open to everyone
+- creating a snippet needs a signed-in user
+- only the owner can edit or delete a snippet
 
 ---
 

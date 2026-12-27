@@ -4,7 +4,7 @@ import { DrizzleDb } from './db';
 import { SnippetRow, snippets } from './schema';
 import { ListSnippetsOptions, SnippetStats, SnippetStore } from './snippetStore';
 
-function mapSnippetRow(row: SnippetRow): Snippet {
+const mapSnippetRow = (row: SnippetRow): Snippet => {
   return {
     id: row.id,
     title: row.title,
@@ -13,9 +13,9 @@ function mapSnippetRow(row: SnippetRow): Snippet {
     language: row.language,
     ...(row.userId !== null && { userId: row.userId }),
   };
-}
+};
 
-export function createPostgresSnippetStore(db: DrizzleDb): SnippetStore {
+export const createPostgresSnippetStore = (db: DrizzleDb): SnippetStore => {
   return {
     async listSnippets({ query, language, order = 'desc' }: ListSnippetsOptions): Promise<Snippet[]> {
       const conditions = [];
@@ -134,4 +134,4 @@ export function createPostgresSnippetStore(db: DrizzleDb): SnippetStore {
 
     async close(): Promise<void> {},
   };
-}
+};

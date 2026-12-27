@@ -29,7 +29,7 @@ vi.mock('gsap', () => ({
   },
 }));
 
-function renderDialog(props: Partial<React.ComponentProps<typeof DeleteConfirmDialog>> = {}) {
+const renderDialog = (props: Partial<React.ComponentProps<typeof DeleteConfirmDialog>> = {}) => {
   return render(
     <DeleteConfirmDialog
       onConfirm={vi.fn()}
@@ -37,7 +37,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof DeleteConfirmDi
       {...props}
     />,
   );
-}
+};
 
 // ── Rendering ──────────────────────────────────────────────────────────────────
 

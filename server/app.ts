@@ -9,13 +9,14 @@ import { createPostgresAuthStore } from './database/postgresAuthStore';
 import { createPostgresPool } from './database/postgresPool';
 import { createDrizzleDb } from './database/db';
 import { getConfig } from './config';
+import { proxyTrust } from './proxyTrust';
 import { createPostgresSnippetStore } from './database/postgresSnippetStore';
 import { registerAuthRoutes } from './routes/auth';
 import { registerSnippetRoutes } from './routes/snippets';
 import { registerWriteRateLimit } from './rateLimit';
 import { registerStatusRoute } from './routes/status';
 
-export async function buildApp() {
+export const buildApp = async () => {
   const config = getConfig();
   const postgresPool = createPostgresPool(config.database);
   const db = createDrizzleDb(postgresPool);
@@ -27,7 +28,7 @@ export async function buildApp() {
     : undefined;
   const app = Fastify({
     logger: true,
-    trustProxy: config.trustProxyHops > 0 ? config.trustProxyHops : false,
+    trustProxy: proxyTrust(config.trustProxyHops),
   });
 
   registerWriteRateLimit(app, config.writeRateLimitPerMinute);
@@ -45,7 +46,7 @@ export async function buildApp() {
 
   await app.register(cors, {
     origin: config.corsOrigin,
-    credentials: true,
+    credentials: config.corsOrigin !== '*',
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   });
 
@@ -60,6 +61,9 @@ export async function buildApp() {
     }
   }
 
+  // The API only accepts JSON bodies.
+  app.removeContentTypeParser('text/plain');
+
   app.decorateRequest('authUser', null);
 
   app.setErrorHandler((error, _request, reply) => {
@@ -67,6 +71,13 @@ export async function buildApp() {
       reply.status(400).send({
         errors: [error.issues[0]?.message ?? 'Invalid request.'],
       });
+      return;
+    }
+
+    // Fastify's own client errors (bad JSON, unsupported type, body too large) keep their status.
+    const { statusCode, message } = error as { statusCode?: number; message: string };
+    if (statusCode && statusCode >= 400 && statusCode < 500) {
+      reply.status(statusCode).send({ errors: [message] });
       return;
     }
 
@@ -88,4 +99,4 @@ export async function buildApp() {
     app,
     config,
   };
-}
+};

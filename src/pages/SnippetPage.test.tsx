@@ -7,6 +7,7 @@ import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
 import SnippetPage from './SnippetPage';
 import * as api from '../utils/api';
+import { gsap } from 'gsap';
 
 vi.mock('gsap', () => ({
   gsap: {
@@ -57,7 +58,7 @@ const SnippetPageRoute = () => {
   return <SnippetPage key={id} />;
 };
 
-function renderPage(id: number | string = 42) {
+const renderPage = (id: number | string = 42) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -73,7 +74,7 @@ function renderPage(id: number | string = 42) {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 beforeEach(() => {
   vi.mocked(api.get).mockImplementation((path: string) => {
@@ -150,6 +151,29 @@ test('calls update with the correct data on form submission', async () => {
       expect.objectContaining({ title: 'Updated' }),
     );
   });
+});
+
+test('keeps what was typed after a failed save, even once the error message has gone', async () => {
+  const timeline = vi.mocked(gsap.timeline).getMockImplementation();
+  // Run the toast's own dismiss callback shortly, instead of after its hold time.
+  vi.mocked(gsap.timeline).mockImplementation(() => ({
+    fromTo: vi.fn(), to: vi.fn(), call: (dismiss: () => void) => { setTimeout(dismiss, 1500); }, kill: vi.fn(),
+  }) as unknown as gsap.core.Timeline);
+  vi.mocked(api.update).mockRejectedValue(new Error('Server said no'));
+  const user = userEvent.setup();
+  renderPage();
+  await waitFor(() => expect(screen.getByText('My snippet')).toBeInTheDocument());
+
+  await user.click(screen.getByRole('button', { name: /edit/i }));
+  await user.type(await screen.findByPlaceholderText('Title'), ' changed');
+  await user.click(screen.getByRole('button', { name: /^update$/i }));
+  await screen.findByText(/save failed/i);
+  await user.type(screen.getByPlaceholderText('Title'), ' and again');
+
+  await waitFor(() => expect(screen.queryByText(/save failed/i)).not.toBeInTheDocument(), { timeout: 4000 });
+
+  expect(screen.getByPlaceholderText('Title')).toHaveValue('My snippet changed and again');
+  vi.mocked(gsap.timeline).mockImplementation(timeline!);
 });
 
 // ── Delete flow ───────────────────────────────────────────────────────────────

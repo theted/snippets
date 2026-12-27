@@ -38,7 +38,7 @@ export default defineConfig({
     globals: true,
     testTimeout: 15000,
     pool: 'forks',
-    // e2e/ holds Playwright specs, run by `npm run test:e2e`.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // e2e/ holds Playwright specs, run by `npm run test:e2e`; server-dist/ is build output.
+    exclude: [...configDefaults.exclude, 'e2e/**', 'server-dist/**'],
   },
 });

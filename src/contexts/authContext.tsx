@@ -18,7 +18,7 @@ type AuthContextValue = {
   clearError: () => void;
 };
 
-function readStoredUser(): AuthUser | null {
+const readStoredUser = (): AuthUser | null => {
   const rawUser = window.localStorage.getItem(AUTH_STORAGE_KEY);
 
   if (!rawUser) {
@@ -31,16 +31,16 @@ function readStoredUser(): AuthUser | null {
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
     return null;
   }
-}
+};
 
-function writeStoredUser(user: AuthUser | null) {
+const writeStoredUser = (user: AuthUser | null) => {
   if (!user) {
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
     return;
   }
 
   window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-}
+};
 
 const defaultContextValue: AuthContextValue = {
   authEnabled: false,
@@ -160,9 +160,9 @@ export const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
   );
 };
 
-export function useAuth() {
+export const useAuth = () => {
   return useContext(AuthContext);
-}
+};
 
 /**
  * What the current visitor may do with snippets. With auth disabled

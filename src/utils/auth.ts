@@ -5,7 +5,7 @@ type ApiErrorResponse = {
   errors?: string[];
 };
 
-function parseResponseBody(text: string): unknown {
+const parseResponseBody = (text: string): unknown => {
   if (!text) {
     return undefined;
   }
@@ -15,18 +15,18 @@ function parseResponseBody(text: string): unknown {
   } catch {
     return text;
   }
-}
+};
 
-function hasErrors(value: unknown): value is ApiErrorResponse {
+const hasErrors = (value: unknown): value is ApiErrorResponse => {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
 
   const errors = Reflect.get(value, 'errors');
   return Array.isArray(errors) && errors.every((error) => typeof error === 'string');
-}
+};
 
-function getErrorMessage(data: unknown, fallbackMessage: string): string {
+const getErrorMessage = (data: unknown, fallbackMessage: string): string => {
   if (hasErrors(data) && data.errors && data.errors.length > 0) {
     return data.errors[0];
   }
@@ -36,14 +36,15 @@ function getErrorMessage(data: unknown, fallbackMessage: string): string {
   }
 
   return fallbackMessage;
-}
+};
 
-async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
+const authRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`${API_BASE}/${path}`, {
     ...init,
     credentials: 'include',
     headers: {
-      'Content-Type': 'application/json',
+      // The API refuses a request that announces JSON and then sends nothing.
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
       ...init?.headers,
     },
   });
@@ -54,21 +55,21 @@ async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return data as T;
-}
+};
 
-export function getAuthSession(): Promise<AuthSessionResponse> {
+export const getAuthSession = (): Promise<AuthSessionResponse> => {
   return authRequest<AuthSessionResponse>('auth/session');
-}
+};
 
-export function loginWithGoogleCredential(credential: string): Promise<AuthSessionResponse> {
+export const loginWithGoogleCredential = (credential: string): Promise<AuthSessionResponse> => {
   return authRequest<AuthSessionResponse>('auth/google', {
     method: 'POST',
     body: JSON.stringify({ credential }),
   });
-}
+};
 
-export function logoutAuth(): Promise<AuthSessionResponse> {
+export const logoutAuth = (): Promise<AuthSessionResponse> => {
   return authRequest<AuthSessionResponse>('auth/logout', {
     method: 'POST',
   });
-}
+};

@@ -4,26 +4,26 @@ import { Snippet, SnippetId } from '../types';
 
 export type SnippetListSnapshot = Array<[QueryKey, Snippet[] | undefined]>;
 
-export async function snapshotSnippetLists(queryClient: QueryClient): Promise<SnippetListSnapshot> {
+export const snapshotSnippetLists = async (queryClient: QueryClient): Promise<SnippetListSnapshot> => {
   await queryClient.cancelQueries({ queryKey: snippetKeys.lists() });
   return queryClient.getQueriesData<Snippet[]>({ queryKey: snippetKeys.lists() });
-}
+};
 
-export function restoreSnippetLists(
+export const restoreSnippetLists = (
   queryClient: QueryClient,
   previousSnippets?: SnippetListSnapshot,
-): void {
+): void => {
   previousSnippets?.forEach(([queryKey, snippets]) => {
     queryClient.setQueryData(queryKey, snippets);
   });
-}
+};
 
 export type SnippetDetailSnapshot = [QueryKey, Snippet | undefined];
 
-export async function snapshotAndPatchSnippet(
+export const snapshotAndPatchSnippet = async (
   queryClient: QueryClient,
   updated: Snippet,
-): Promise<{ lists: SnippetListSnapshot; detail: SnippetDetailSnapshot }> {
+): Promise<{ lists: SnippetListSnapshot; detail: SnippetDetailSnapshot }> => {
   await queryClient.cancelQueries({ queryKey: snippetKeys.lists() });
   await queryClient.cancelQueries({ queryKey: snippetKeys.detail(updated.id) });
 
@@ -39,17 +39,17 @@ export async function snapshotAndPatchSnippet(
   queryClient.setQueryData(detailKey, updated);
 
   return { lists, detail };
-}
+};
 
-export function restoreSnippetDetail(queryClient: QueryClient, snapshot: SnippetDetailSnapshot): void {
+export const restoreSnippetDetail = (queryClient: QueryClient, snapshot: SnippetDetailSnapshot): void => {
   queryClient.setQueryData(snapshot[0], snapshot[1]);
-}
+};
 
-export function removeSnippetFromLists(queryClient: QueryClient, snippetId: SnippetId): void {
+export const removeSnippetFromLists = (queryClient: QueryClient, snippetId: SnippetId): void => {
   queryClient.setQueriesData<Snippet[]>({ queryKey: snippetKeys.lists() }, (snippets = []) => snippets
     .filter((snippet) => snippet.id !== snippetId));
-}
+};
 
-export function invalidateSnippetQueries(queryClient: QueryClient) {
+export const invalidateSnippetQueries = (queryClient: QueryClient) => {
   return queryClient.invalidateQueries({ queryKey: snippetKeys.all });
-}
+};

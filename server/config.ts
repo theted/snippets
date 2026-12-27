@@ -53,9 +53,21 @@ export const resolveSessionSecret = (
 
 type ParsedEnv = z.infer<typeof envSchema>;
 
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+export type CorsOrigin = string | string[] | RegExp | boolean;
+
+export const resolveCorsOrigin = (nodeEnv: string, value: string | undefined): CorsOrigin => {
+  const origins = (value ?? '').split(',').map((origin) => origin.trim()).filter(Boolean);
+
+  if (origins.length === 0) return nodeEnv === 'production' ? false : LOCAL_ORIGIN;
+  if (origins.includes('*')) return '*';
+  return origins.length === 1 ? origins[0] : origins;
+};
+
 export type AppConfig = {
   apiPort: number;
-  corsOrigin: string | boolean;
+  corsOrigin: CorsOrigin;
   nodeEnv: ParsedEnv['NODE_ENV'];
   /** Number of reverse-proxy hops to trust for X-Forwarded-For (0 = none). */
   trustProxyHops: number;
@@ -88,7 +100,7 @@ export type AppConfig = {
   };
 };
 
-export function getConfig(): AppConfig {
+export const getConfig = (): AppConfig => {
   const env = envSchema.parse(process.env);
 
   if (env.GOOGLE_AUTH_ENABLED === 'true' && !env.GOOGLE_CLIENT_ID) {
@@ -101,7 +113,7 @@ export function getConfig(): AppConfig {
     apiPort: env.API_PORT,
     trustProxyHops: env.TRUST_PROXY_HOPS ?? (env.NODE_ENV === 'production' ? 1 : 0),
     writeRateLimitPerMinute: env.WRITE_RATE_LIMIT_PER_MINUTE,
-    corsOrigin: env.CORS_ORIGIN || true,
+    corsOrigin: resolveCorsOrigin(env.NODE_ENV, env.CORS_ORIGIN),
     nodeEnv: env.NODE_ENV,
     database: {
       provider: env.SNIPPETS_DATABASE_PROVIDER,
@@ -127,4 +139,4 @@ export function getConfig(): AppConfig {
       allowAnonymousWrites: env.ALLOW_ANONYMOUS_WRITES === 'true',
     },
   };
-}
+};

@@ -27,7 +27,7 @@ import { ThemeContext } from '../contexts/themeContext';
 
 // ── Language mapping ─────────────────────────────────────────────────────────
 
-function getLanguageExtension(language: string) {
+const getLanguageExtension = (language: string) => {
     switch (language) {
         case 'javascript':
             return [javascript({ jsx: true })];
@@ -77,7 +77,7 @@ function getLanguageExtension(language: string) {
         default:
             return [];
     }
-}
+};
 
 // ── App-shell theme overlay ──────────────────────────────────────────────────
 // Applied after oneDark so only structural colours are overridden; all syntax

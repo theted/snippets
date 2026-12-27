@@ -2,17 +2,18 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppConfig } from '../config';
 import { GoogleAuthService } from '../auth/google';
+import { AccountConflictError } from '../database/authStore';
 import { clearAuthSessionCookie, getSessionUser, setAuthSessionCookie } from '../auth/session';
 
 const googleCredentialSchema = z.object({
   credential: z.string().min(1, 'Google credential is required.'),
 });
 
-export async function registerAuthRoutes(
+export const registerAuthRoutes = async (
   app: FastifyInstance,
   config: AppConfig,
   googleAuthService?: GoogleAuthService,
-) {
+) => {
   app.get('/auth/session', async (request, reply) => {
     if (!config.auth.google.enabled || !googleAuthService) {
       return {
@@ -52,10 +53,15 @@ export async function registerAuthRoutes(
         authEnabled: true,
         user,
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof AccountConflictError) {
+        // No address in the log. The answer is the same as for any other failure.
+        request.log.warn('Google sign-in refused: the account does not match the one on record for its address.');
+      }
+
       reply.status(401);
       return {
-        errors: ['Google sign-in could not be verified.'],
+        errors: ['Google sign-in did not work. Try again, or contact the site owner if it keeps failing.'],
       };
     }
   });
@@ -75,4 +81,4 @@ export async function registerAuthRoutes(
       user: null,
     };
   });
-}
+};

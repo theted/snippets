@@ -31,6 +31,8 @@ const SnippetPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
+  // What a failed save was trying to store: the form keeps it until it is closed.
+  const [draft, setDraft] = useState<SnippetFormValues | null>(null);
   const [, startTransition] = useTransition();
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
 
@@ -66,7 +68,13 @@ const SnippetPage = () => {
     navigate,
     setIsEditing,
     contentRef,
+    onSaveFailed: setDraft,
   });
+
+  const closeEditor = () => {
+    setIsEditing(false);
+    setDraft(null);
+  };
 
   useEffect(() => {
     if (snippet) {
@@ -141,12 +149,12 @@ const SnippetPage = () => {
       </div>
 
       {isEditing && snippet && (
-        <Modal closeModal={() => setIsEditing(false)}>
+        <Modal closeModal={closeEditor}>
           <SnippetForm
-            defaultValues={snippet}
+            defaultValues={draft ?? snippet}
             isEditing
             onSubmit={handleSubmit}
-            closeModal={() => setIsEditing(false)}
+            closeModal={closeEditor}
           />
         </Modal>
       )}

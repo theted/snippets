@@ -111,7 +111,7 @@ this file. Variables not listed here use the defaults shown in
 | `ALLOW_ANONYMOUS_WRITES` | `false` | Explicit opt-in to open writes in production without Google auth. |
 | `WRITE_RATE_LIMIT_PER_MINUTE` | `30` | Per-IP limit for POST/PUT/DELETE (429); `0` disables. |
 | `TRUST_PROXY_HOPS` | `1` | Proxy hops whose `X-Forwarded-For` is trusted. |
-| `CORS_ORIGIN` | `https://snippets.example.com` | Restricts CORS to your domain. If omitted, all origins are allowed (unsafe in production). |
+| `CORS_ORIGIN` | `https://snippets.example.com` | Comma-separated allow-list of origins that may call the API from a browser. The API itself treats an empty value as same-origin only, but `docker-compose.prod.yml` passes `*` when it is unset or empty: any origin may then call the API, without cookies. Set it to the site's own address to avoid that (the app proxies `/api`, so nothing else is needed). |
 
 ### Required for database backend
 

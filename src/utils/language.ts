@@ -16,6 +16,8 @@ const formatFallbackLanguageName = (language: string) =>
 export const getLanguageLabel = (language?: string | null) => {
   const normalizedLanguage = language?.trim().toLowerCase() || 'plaintext';
 
-  return LANGUAGE_MAP[normalizedLanguage as keyof typeof LANGUAGE_MAP]
-    ?? formatFallbackLanguageName(language ?? 'plaintext');
+  // Unknown languages get a readable label.
+  return Object.hasOwn(LANGUAGE_MAP, normalizedLanguage)
+    ? LANGUAGE_MAP[normalizedLanguage as keyof typeof LANGUAGE_MAP]
+    : formatFallbackLanguageName(language ?? 'plaintext');
 };

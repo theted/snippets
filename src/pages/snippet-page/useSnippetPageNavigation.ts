@@ -125,6 +125,16 @@ const useSnippetPageNavigation = ({
         return;
       }
 
+      if (event.key === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        contentRef.current?.querySelector<HTMLButtonElement>('[data-action="copy"]')?.click();
+        return;
+      }
+
+      // Alt+arrow is the browser's back and forward.
+      if (event.altKey || event.metaKey || event.ctrlKey || document.body.classList.contains('dialog-open')) {
+        return;
+      }
+
       if (event.key === 'Escape' && !isEditing) {
         void navigateBack();
         return;

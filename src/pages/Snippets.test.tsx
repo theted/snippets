@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
+import { gsap } from 'gsap';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
@@ -29,11 +30,6 @@ vi.mock('gsap', () => ({
   },
 }));
 
-// Mock the debounce hook so searches fire immediately without a 600ms wait
-vi.mock('../utils/utils', () => ({
-  useDebounce: <T,>(value: T) => value,
-}));
-
 vi.mock('../utils/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -46,7 +42,7 @@ const mockSnippets = [
   { id: 2, title: 'Second snippet', content: 'def hello(): pass', language: 'python' },
 ];
 
-function renderSnippets() {
+const renderSnippets = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -59,7 +55,7 @@ function renderSnippets() {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 beforeEach(() => {
   vi.mocked(api.get).mockResolvedValue(mockSnippets);
@@ -101,40 +97,38 @@ test('shows error state when the fetch fails', async () => {
 
 // ─── Searching ────────────────────────────────────────────────────────────────
 
-test('calls get with the search query when the user types', async () => {
-  // Type a single character to keep this deterministic: React 19's automatic
-  // batching can collapse rapid multi-character typing into one render, making
-  // intermediate query keys unpredictable. One character = one render = one call.
+test('narrows the list as the user types, and can be cleared', async () => {
   const user = userEvent.setup();
   renderSnippets();
-
   await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
 
-  vi.mocked(api.get).mockResolvedValue([mockSnippets[0]]);
-  await user.type(screen.getByPlaceholderText(/search snippets/i), 'f');
+  await user.type(screen.getByRole('searchbox'), 'hello');
+  expect(screen.queryByText('First snippet')).not.toBeInTheDocument();
+  expect(screen.getByText('Second snippet')).toBeInTheDocument();
+  expect(screen.getByText('1 of 2 snippets')).toBeInTheDocument();
 
-  await waitFor(() => {
-    expect(api.get).toHaveBeenCalledWith(expect.stringContaining('q=f'));
-  });
+  await user.type(screen.getByRole('searchbox'), 'zzz');
+  expect(screen.getByText(/nothing matches/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /clear search/i }));
+  expect(screen.getByText('First snippet')).toBeInTheDocument();
 });
 
-test('grid stays unchanged while search shows only matching results in the dropdown', async () => {
+test('can be driven from the keyboard', async () => {
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
   const user = userEvent.setup();
   renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
 
-  await waitFor(() => expect(screen.getByText('Second snippet')).toBeInTheDocument());
-
-  vi.mocked(api.get).mockResolvedValue([mockSnippets[0]]);
-  await user.type(screen.getByPlaceholderText(/search snippets/i), 'first');
-
-  await waitFor(() => {
-    // The API is called with the search query for the dropdown results
-    expect(api.get).toHaveBeenCalledWith(expect.stringContaining('q='));
-  });
-
-  // Grid is independent of search — both snippets remain visible in the grid
-  expect(screen.getAllByText('First snippet').length).toBeGreaterThan(0);
-  expect(screen.getByText('Second snippet')).toBeInTheDocument();
+  await user.keyboard('/');
+  expect(screen.getByRole('searchbox')).toHaveFocus();
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('link', { name: 'First snippet' })).toHaveFocus();
+  await user.keyboard('j');
+  expect(screen.getByRole('link', { name: 'Second snippet' })).toHaveFocus();
+  await user.keyboard('c');
+  expect(writeText).toHaveBeenCalledWith('def hello(): pass');
+  await user.keyboard('kk');
+  expect(screen.getByRole('searchbox')).toHaveFocus();
 });
 
 // ─── Deleting a snippet ───────────────────────────────────────────────────────
@@ -211,6 +205,27 @@ test('calls update with the correct data when the edit form is submitted', async
   });
 });
 
+test('keeps the edits when saving fails', async () => {
+  vi.mocked(api.get).mockImplementation((path: string) => {
+    if (path.includes('snippets/1')) return Promise.resolve(mockSnippets[0]);
+    return Promise.resolve(mockSnippets);
+  });
+  vi.mocked(api.update).mockRejectedValue(new Error('Too many requests'));
+
+  const user = userEvent.setup();
+  renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
+
+  await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+  const titleInput = await screen.findByPlaceholderText('Title');
+  await user.clear(titleInput);
+  await user.type(titleInput, 'Rewritten');
+  await user.click(screen.getByRole('button', { name: /^update$/i }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/save failed/i);
+  expect(await screen.findByPlaceholderText('Title')).toHaveValue('Rewritten');
+});
+
 // ── Layout switching ───────────────────────────────────────────────────────────
 
 test.each(['cascade', 'grid', 'stream'] as const)(
@@ -251,7 +266,7 @@ test('restores the saved layout from localStorage on mount', async () => {
 // ── Language filter navigation ─────────────────────────────────────────────────
 
 // Renders Snippets inside a full router so navigate() calls can be verified.
-function renderSnippetsWithRoutes() {
+const renderSnippetsWithRoutes = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -267,7 +282,7 @@ function renderSnippetsWithRoutes() {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 test('clicking a language chip navigates to /language/:lang', async () => {
   const user = userEvent.setup();
@@ -308,3 +323,54 @@ test.each(['cascade', 'grid', 'stream'] as const)(
     });
   },
 );
+
+test('keeps what was typed after a failed save, even once the error message has gone', async () => {
+  const timeline = vi.mocked(gsap.timeline).getMockImplementation();
+  // Run the toast's own dismiss callback shortly, instead of after its hold time.
+  vi.mocked(gsap.timeline).mockImplementation(() => ({
+    fromTo: vi.fn(), to: vi.fn(), call: (dismiss: () => void) => { setTimeout(dismiss, 1500); }, kill: vi.fn(),
+  }) as unknown as gsap.core.Timeline);
+  const described = mockSnippets.map((snippet) => ({ ...snippet, description: 'About it' }));
+  vi.mocked(api.get).mockImplementation(async (url: string) => (url === 'snippets/1' ? described[0] : described));
+  vi.mocked(api.update).mockRejectedValue(new Error('Server said no'));
+  const user = userEvent.setup();
+  renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
+
+  await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+  await user.type(await screen.findByPlaceholderText('Title'), ' changed');
+  await user.click(screen.getByRole('button', { name: /^update$/i }));
+  await screen.findByText(/save failed/i);
+  await user.type(screen.getByPlaceholderText('Title'), ' and again');
+
+  await waitFor(() => expect(screen.queryByText(/save failed/i)).not.toBeInTheDocument(), { timeout: 4000 });
+
+  expect(screen.getByPlaceholderText('Title')).toHaveValue('First snippet changed and again');
+  vi.mocked(gsap.timeline).mockImplementation(timeline!);
+});
+
+test('puts the search field back in step with the address on going Back', async () => {
+  const Page = () => {
+    const { language } = useParams<{ language: string }>();
+    const navigate = useNavigate();
+    return (
+      <>
+        <button type="button" onClick={() => navigate(-1)}>back</button>
+        <Snippets initialLanguage={language} />
+      </>
+    );
+  };
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/language/javascript?q=const', '/language/python']} initialIndex={1}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Routes><Route path="/language/:language" element={<Page />} /></Routes>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+
+  await user.click(screen.getByRole('button', { name: 'back' }));
+
+  await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('const'));
+});

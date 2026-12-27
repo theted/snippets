@@ -3,20 +3,20 @@ import { SnippetId } from '../types';
 
 const STORAGE_KEY = 'snippetFavorites';
 
-function readFromStorage(): SnippetId[] {
+const readFromStorage = (): SnippetId[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as SnippetId[]) : [];
   } catch {
     return [];
   }
-}
+};
 
-function writeToStorage(ids: SnippetId[]): void {
+const writeToStorage = (ids: SnippetId[]): void => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-}
+};
 
-export function useFavorites() {
+export const useFavorites = () => {
   const [favorites, setFavorites] = useState<SnippetId[]>(readFromStorage);
 
   const toggle = useCallback((id: SnippetId) => {
@@ -30,4 +30,4 @@ export function useFavorites() {
   const isFavorite = useCallback((id: SnippetId) => favorites.includes(id), [favorites]);
 
   return { favorites, toggle, isFavorite };
-}
+};
