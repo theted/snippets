@@ -43,7 +43,8 @@ const authRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
     ...init,
     credentials: 'include',
     headers: {
-      'Content-Type': 'application/json',
+      // The API refuses a request that announces JSON and then sends nothing.
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
       ...init?.headers,
     },
   });
