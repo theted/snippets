@@ -21,18 +21,20 @@ const CreateSnippet = forwardRef<CreateSnippetHandle>((_, ref) => {
     mutate: createSnippet,
     error: createError,
     reset: resetCreate,
+    isPending: isSaving,
   } = useMutation({
     mutationFn: (data: CreateSnippetInput) => post<Snippet, CreateSnippetInput>('snippets', data),
     onSuccess: async () => {
+      setIsFormVisible(false);
       await invalidateSnippetQueries(queryClient);
     },
   });
 
   const closeModal = () => setIsFormVisible(false);
 
+  // The form stays open until the save succeeds, so a failure never costs the code.
   const onSubmit = (formValues: SnippetFormValues) => {
-    setIsFormVisible(false);
-    createSnippet(formValues);
+    if (!isSaving) createSnippet(formValues);
   };
 
   const openModal = () => setIsFormVisible(canCreate);

@@ -38,7 +38,10 @@ const Favorites: React.FC = () => {
   });
   const { mutate: updateSnippetMutation } = useUpdateSnippetMutation({
     onMutate: () => setEditingSnippet(null),
-    onError: () => setUpdateError('Save failed — changes were reverted'),
+    onError: (attempted) => {
+      setEditingSnippet(attempted);
+      setUpdateError('Save failed. Your edits are still in the form.');
+    },
   });
 
   const handleEdit = (id: SnippetId) => {

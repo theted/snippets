@@ -90,6 +90,7 @@ const useSnippetPageMutations = ({
   return {
     updateSnippet: updateMutation.mutate,
     updateError: updateMutation.error,
+    attemptedUpdate: updateMutation.variables,
     resetUpdate: updateMutation.reset,
     deleteSnippet: deleteMutation.mutate,
     deleteError: deleteMutation.error,

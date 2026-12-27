@@ -211,6 +211,27 @@ test('calls update with the correct data when the edit form is submitted', async
   });
 });
 
+test('keeps the edits when saving fails', async () => {
+  vi.mocked(api.get).mockImplementation((path: string) => {
+    if (path.includes('snippets/1')) return Promise.resolve(mockSnippets[0]);
+    return Promise.resolve(mockSnippets);
+  });
+  vi.mocked(api.update).mockRejectedValue(new Error('Too many requests'));
+
+  const user = userEvent.setup();
+  renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
+
+  await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+  const titleInput = await screen.findByPlaceholderText('Title');
+  await user.clear(titleInput);
+  await user.type(titleInput, 'Rewritten');
+  await user.click(screen.getByRole('button', { name: /^update$/i }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/save failed/i);
+  expect(await screen.findByPlaceholderText('Title')).toHaveValue('Rewritten');
+});
+
 // ── Layout switching ───────────────────────────────────────────────────────────
 
 test.each(['cascade', 'grid', 'stream'] as const)(

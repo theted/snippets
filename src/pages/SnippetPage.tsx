@@ -55,6 +55,7 @@ const SnippetPage = () => {
   const {
     updateSnippet,
     updateError,
+    attemptedUpdate,
     resetUpdate,
     deleteSnippet,
     deleteError,
@@ -143,7 +144,7 @@ const SnippetPage = () => {
       {isEditing && snippet && (
         <Modal closeModal={() => setIsEditing(false)}>
           <SnippetForm
-            defaultValues={snippet}
+            defaultValues={updateError ? attemptedUpdate : snippet}
             isEditing
             onSubmit={handleSubmit}
             closeModal={() => setIsEditing(false)}

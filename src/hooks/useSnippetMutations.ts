@@ -13,8 +13,8 @@ type UpdateOptions = {
     onMutate?: () => void;
     /** Called after cache invalidation completes successfully. */
     onSuccess?: () => void;
-    /** Called after the optimistic rollback. */
-    onError?: () => void;
+    /** Called after the optimistic rollback, with what was being saved. */
+    onError?: (attempted: ISnippet) => void;
 };
 
 /**
@@ -53,10 +53,10 @@ export function useUpdateSnippetMutation(options?: UpdateOptions) {
             options?.onMutate?.();
             return snapshot;
         },
-        onError: (_error, _updated, context) => {
+        onError: (_error, updated, context) => {
             restoreSnippetLists(queryClient, context?.lists);
             if (context?.detail) restoreSnippetDetail(queryClient, context.detail);
-            options?.onError?.();
+            options?.onError?.(updated);
         },
         onSuccess: async () => {
             await invalidateSnippetQueries(queryClient);

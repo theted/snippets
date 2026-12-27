@@ -95,6 +95,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const {
     mutate: updateSnippetMutation,
     error: updateError,
+    variables: attemptedUpdate,
     reset: resetUpdate,
   } = useUpdateSnippetMutation({
     onMutate: () => {
@@ -201,7 +202,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         <Modal closeModal={closeModal}>
           {editingSnippetData ? (
             <SnippetForm
-              defaultValues={editingSnippetData}
+              defaultValues={updateError ? attemptedUpdate : editingSnippetData}
               isEditing
               onSubmit={updateSnippet}
               closeModal={closeModal}
