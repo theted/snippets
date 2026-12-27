@@ -100,7 +100,7 @@ export type AppConfig = {
   };
 };
 
-export function getConfig(): AppConfig {
+export const getConfig = (): AppConfig => {
   const env = envSchema.parse(process.env);
 
   if (env.GOOGLE_AUTH_ENABLED === 'true' && !env.GOOGLE_CLIENT_ID) {
@@ -139,4 +139,4 @@ export function getConfig(): AppConfig {
       allowAnonymousWrites: env.ALLOW_ANONYMOUS_WRITES === 'true',
     },
   };
-}
+};

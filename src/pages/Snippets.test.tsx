@@ -41,7 +41,7 @@ const mockSnippets = [
   { id: 2, title: 'Second snippet', content: 'def hello(): pass', language: 'python' },
 ];
 
-function renderSnippets() {
+const renderSnippets = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -54,7 +54,7 @@ function renderSnippets() {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 beforeEach(() => {
   vi.mocked(api.get).mockResolvedValue(mockSnippets);
@@ -265,7 +265,7 @@ test('restores the saved layout from localStorage on mount', async () => {
 // ── Language filter navigation ─────────────────────────────────────────────────
 
 // Renders Snippets inside a full router so navigate() calls can be verified.
-function renderSnippetsWithRoutes() {
+const renderSnippetsWithRoutes = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -281,7 +281,7 @@ function renderSnippetsWithRoutes() {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 test('clicking a language chip navigates to /language/:lang', async () => {
   const user = userEvent.setup();

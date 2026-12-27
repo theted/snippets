@@ -25,7 +25,7 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 h — discard anything older
 
 type StoredEntry = { state: DehydratedState; savedAt: number };
 
-function saveToStorage(client: QueryClient): void {
+const saveToStorage = (client: QueryClient): void => {
   try {
     const state = dehydrate(client, {
       shouldDehydrateQuery: (q) =>
@@ -36,9 +36,9 @@ function saveToStorage(client: QueryClient): void {
   } catch {
     // localStorage full or unavailable — silently skip
   }
-}
+};
 
-function loadFromStorage(): DehydratedState | null {
+const loadFromStorage = (): DehydratedState | null => {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
@@ -51,13 +51,13 @@ function loadFromStorage(): DehydratedState | null {
   } catch {
     return null;
   }
-}
+};
 
 /**
  * Creates a QueryClient whose snippet queries are persisted to localStorage.
  * Drop-in replacement for `new QueryClient({ defaultOptions })`.
  */
-export function createPersistentQueryClient(): QueryClient {
+export const createPersistentQueryClient = (): QueryClient => {
   // Use a ref object so the onSuccess closure can safely reference the
   // client instance without a "used before assigned" TypeScript error.
   const ref: { client: QueryClient | null } = { client: null };
@@ -86,9 +86,9 @@ export function createPersistentQueryClient(): QueryClient {
   if (cached) hydrate(ref.client, cached);
 
   return ref.client;
-}
+};
 
 /** Wipe the persisted snapshot (e.g. on sign-out). */
-export function clearPersistedCache(): void {
+export const clearPersistedCache = (): void => {
   localStorage.removeItem(CACHE_KEY);
-}
+};

@@ -57,7 +57,7 @@ const SnippetPageRoute = () => {
   return <SnippetPage key={id} />;
 };
 
-function renderPage(id: number | string = 42) {
+const renderPage = (id: number | string = 42) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -73,7 +73,7 @@ function renderPage(id: number | string = 42) {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 beforeEach(() => {
   vi.mocked(api.get).mockImplementation((path: string) => {

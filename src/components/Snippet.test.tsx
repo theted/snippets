@@ -36,7 +36,7 @@ const defaultProps: SnippetProps = {
   isFavorite: false,
 };
 
-function renderSnippet(props: Partial<SnippetProps> = {}) {
+const renderSnippet = (props: Partial<SnippetProps> = {}) => {
   return render(
     <MemoryRouter>
       <ThemeContext.Provider value={themeDefaults}>
@@ -44,7 +44,7 @@ function renderSnippet(props: Partial<SnippetProps> = {}) {
       </ThemeContext.Provider>
     </MemoryRouter>,
   );
-}
+};
 
 test('renders title and description', () => {
   renderSnippet();

@@ -20,7 +20,7 @@ vi.mock('../utils/api', () => ({
   remove: vi.fn(),
 }));
 
-function renderCreateSnippet() {
+const renderCreateSnippet = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -30,7 +30,7 @@ function renderCreateSnippet() {
       <CreateSnippet />
     </QueryClientProvider>,
   );
-}
+};
 
 afterEach(() => {
   vi.clearAllMocks();

@@ -29,7 +29,7 @@ const mockSnippets = [
   { id: 2, title: 'Also JS', content: 'const y = 2;', language: 'javascript' },
 ];
 
-function renderLanguagePage(language = 'javascript') {
+const renderLanguagePage = (language = 'javascript') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -45,7 +45,7 @@ function renderLanguagePage(language = 'javascript') {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-}
+};
 
 beforeEach(() => {
   vi.mocked(api.get).mockResolvedValue(mockSnippets);

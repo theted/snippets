@@ -2,7 +2,7 @@ const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 
 let googleIdentityScriptPromise: Promise<GoogleAccountsId> | null = null;
 
-export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
+export const loadGoogleIdentity = (): Promise<GoogleAccountsId> => {
   if (window.google?.accounts.id) {
     return Promise.resolve(window.google.accounts.id);
   }
@@ -38,4 +38,4 @@ export function loadGoogleIdentity(): Promise<GoogleAccountsId> {
   });
 
   return googleIdentityScriptPromise;
-}
+};

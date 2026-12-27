@@ -21,7 +21,7 @@ type UpdateOptions = {
  * Deletes a snippet with an optimistic list update.
  * Snapshots all list caches before mutating, rolls back on error.
  */
-export function useDeleteSnippetMutation(options?: DeleteOptions) {
+export const useDeleteSnippetMutation = (options?: DeleteOptions) => {
     const queryClient = useQueryClient();
     return useMutation<void, Error, SnippetId, { previousSnippets: SnippetListSnapshot }>({
         mutationFn: (id) => remove('snippets', id),
@@ -38,13 +38,13 @@ export function useDeleteSnippetMutation(options?: DeleteOptions) {
             await invalidateSnippetQueries(queryClient);
         },
     });
-}
+};
 
 /**
  * Updates a snippet with an optimistic patch on both list and detail caches.
  * Rolls back both caches on error.
  */
-export function useUpdateSnippetMutation(options?: UpdateOptions) {
+export const useUpdateSnippetMutation = (options?: UpdateOptions) => {
     const queryClient = useQueryClient();
     return useMutation<ISnippet, Error, ISnippet, { lists: SnippetListSnapshot; detail: SnippetDetailSnapshot }>({
         mutationFn: (data) => update<ISnippet, ISnippet>(`snippets/${data.id}`, data),
@@ -63,4 +63,4 @@ export function useUpdateSnippetMutation(options?: UpdateOptions) {
             options?.onSuccess?.();
         },
     });
-}
+};

@@ -3,11 +3,11 @@ import { FastifyInstance } from 'fastify';
 import { SnippetCache } from '../cache/snippetCache';
 import { SnippetStore } from '../database/snippetStore';
 
-export async function registerStatusRoute(
+export const registerStatusRoute = async (
   app: FastifyInstance,
   store: SnippetStore,
   cache: SnippetCache,
-) {
+) => {
   const startedAt = new Date(Date.now() - process.uptime() * 1000);
 
   app.get('/status', async () => {
@@ -39,4 +39,4 @@ export async function registerStatusRoute(
       },
     };
   });
-}
+};

@@ -41,21 +41,21 @@ const snippetInputSchema = z.object({
     .default(DEFAULT_LANGUAGE),
 });
 
-function normalizeSnippetInput(input: z.infer<typeof snippetInputSchema>): CreateSnippet {
+const normalizeSnippetInput = (input: z.infer<typeof snippetInputSchema>): CreateSnippet => {
   return {
     title: input.title,
     content: input.content,
     description: input.description,
     language: input.language,
   };
-}
+};
 
-export async function registerSnippetRoutes(
+export const registerSnippetRoutes = async (
   app: FastifyInstance,
   store: SnippetStore,
   cache: SnippetCache,
   requireUser: preHandlerHookHandler,
-) {
+) => {
   /**
    * Loads a snippet the current user may modify, or sends 404/403.
    * `authUser` is only null when auth is disabled, in which case anyone may
@@ -162,4 +162,4 @@ export async function registerSnippetRoutes(
     reply.status(204);
     return null;
   });
-}
+};

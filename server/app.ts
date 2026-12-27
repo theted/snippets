@@ -16,7 +16,7 @@ import { registerSnippetRoutes } from './routes/snippets';
 import { registerWriteRateLimit } from './rateLimit';
 import { registerStatusRoute } from './routes/status';
 
-export async function buildApp() {
+export const buildApp = async () => {
   const config = getConfig();
   const postgresPool = createPostgresPool(config.database);
   const db = createDrizzleDb(postgresPool);
@@ -99,4 +99,4 @@ export async function buildApp() {
     app,
     config,
   };
-}
+};

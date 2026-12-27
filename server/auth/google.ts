@@ -7,7 +7,7 @@ export type GoogleAuthService = {
   upsertGoogleUser(identity: GoogleUserIdentity): ReturnType<AuthStore['upsertGoogleUser']>;
 };
 
-function mapPayloadToGoogleUser(payload: TokenPayload): GoogleUserIdentity {
+const mapPayloadToGoogleUser = (payload: TokenPayload): GoogleUserIdentity => {
   if (!payload.sub || !payload.email || payload.email_verified !== true) {
     throw new Error('Google account payload is missing a verified email address.');
   }
@@ -18,9 +18,9 @@ function mapPayloadToGoogleUser(payload: TokenPayload): GoogleUserIdentity {
     displayName: payload.name || payload.email,
     avatarUrl: payload.picture || undefined,
   };
-}
+};
 
-export function createGoogleAuthService(clientId: string, authStore: AuthStore): GoogleAuthService {
+export const createGoogleAuthService = (clientId: string, authStore: AuthStore): GoogleAuthService => {
   const oauthClient = new OAuth2Client(clientId);
 
   return {
@@ -46,4 +46,4 @@ export function createGoogleAuthService(clientId: string, authStore: AuthStore):
       return authStore.upsertGoogleUser(identity);
     },
   };
-}
+};

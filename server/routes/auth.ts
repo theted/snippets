@@ -8,11 +8,11 @@ const googleCredentialSchema = z.object({
   credential: z.string().min(1, 'Google credential is required.'),
 });
 
-export async function registerAuthRoutes(
+export const registerAuthRoutes = async (
   app: FastifyInstance,
   config: AppConfig,
   googleAuthService?: GoogleAuthService,
-) {
+) => {
   app.get('/auth/session', async (request, reply) => {
     if (!config.auth.google.enabled || !googleAuthService) {
       return {
@@ -75,4 +75,4 @@ export async function registerAuthRoutes(
       user: null,
     };
   });
-}
+};

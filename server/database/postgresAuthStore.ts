@@ -4,16 +4,16 @@ import { DrizzleDb } from './db';
 import { UserRow, userIdentities, users } from './schema';
 import { AuthStore, GoogleUserIdentity } from './authStore';
 
-function mapUserRow(row: UserRow): AuthUser {
+const mapUserRow = (row: UserRow): AuthUser => {
   return {
     id:          row.id,
     email:       row.email,
     displayName: row.displayName,
     avatarUrl:   row.avatarUrl ?? undefined,
   };
-}
+};
 
-export function createPostgresAuthStore(db: DrizzleDb): AuthStore {
+export const createPostgresAuthStore = (db: DrizzleDb): AuthStore => {
   return {
     async getUserById(id: UserId): Promise<AuthUser | null> {
       const [row] = await db
@@ -82,4 +82,4 @@ export function createPostgresAuthStore(db: DrizzleDb): AuthStore {
       });
     },
   };
-}
+};
