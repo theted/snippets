@@ -11,7 +11,7 @@ type Props = {
 };
 
 const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
-  const { showLineNumbers, setLineNumbers, setTheme, theme, autoSize, setAutoSize, showBackground, setShowBackground } = useContext(ThemeContext);
+  const { showLineNumbers, setLineNumbers, setTheme, theme, autoSize, setAutoSize, showBackground, setShowBackground, wrapLines, setWrapLines } = useContext(ThemeContext);
   const [showPreferences, setShowPreferences] = useState(false);
 
   const closePreferences = () => setShowPreferences(false);
@@ -77,6 +77,41 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
                 className="h-4 w-4 accent-[var(--color-light)]"
               />
               {showLineNumbers ? 'Enabled' : 'Disabled'}
+            </label>
+          </GlassPanel>
+
+          {/* Wrap row */}
+          <GlassPanel
+            padding="none"
+            intensity="subtle"
+            className="rounded-[1.8rem] flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
+          >
+            <div className="relative z-10 max-w-lg">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--color-text-subtle)]">
+                Code Display
+              </p>
+              <h5 className="mt-2 font-[var(--font-display)] text-xl font-[300] tracking-[-0.04em] text-[var(--color-text)]">
+                Wrap long lines
+              </h5>
+              <p className="mt-2 text-sm leading-7 text-[var(--color-text-muted)]">
+                Break long lines instead of scrolling sideways. Every snippet also has its own Wrap button.
+              </p>
+            </div>
+            <label
+              className="relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-3 rounded-full px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-muted)] transition duration-300 hover:text-[var(--color-text)]"
+              style={{
+                background: 'var(--color-fill)',
+                border: '1px solid var(--color-line)',
+              }}
+            >
+              <input
+                name="wrapLines"
+                type="checkbox"
+                checked={wrapLines}
+                onChange={(e) => setWrapLines(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-light)]"
+              />
+              {wrapLines ? 'Enabled' : 'Disabled'}
             </label>
           </GlassPanel>
 

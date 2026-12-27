@@ -1,6 +1,6 @@
 import React, { act, type ComponentProps } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { AuthContext } from '../contexts/authContext';
 import { ThemeContext } from '../contexts/themeContext';
@@ -146,7 +146,7 @@ test('copy button writes the snippet content to the clipboard', async () => {
   await waitFor(() => expect(writeText).toHaveBeenCalledWith('const x = 1;'));
 });
 
-test('shows a copied toast after clicking copy', async () => {
+test('says so after clicking copy', async () => {
   vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
   const user = userEvent.setup();
   renderSnippet();
@@ -154,6 +154,29 @@ test('shows a copied toast after clicking copy', async () => {
   await waitFor(() => {
     expect(screen.getByText(/copied to clipboard/i)).toBeInTheDocument();
   });
+});
+
+test('says so when the clipboard refuses', async () => {
+  const user = userEvent.setup();
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+  renderSnippet();
+  await user.click(screen.getByRole('button', { name: /copy/i }));
+  expect(await screen.findByRole('button', { name: /copy failed/i })).toBeInTheDocument();
+});
+
+test('does not open the snippet when the code itself is clicked', () => {
+  const path = () => screen.getByTestId('path').textContent;
+  const Path = () => <span data-testid="path">{useLocation().pathname}</span>;
+  render(
+    <MemoryRouter>
+      <Snippet {...defaultProps} />
+      <Path />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByTestId('code-scroll-wrap'));
+  expect(path()).toBe('/');
+  fireEvent.click(screen.getByText('A test snippet'));
+  expect(path()).toBe('/snippets/1');
 });
 
 // ── Favorite ──────────────────────────────────────────────────────────────────
@@ -197,12 +220,12 @@ test('renders plain <pre> before the card enters the viewport', () => {
   expect(container.querySelector('pre')).toBeInTheDocument();
 });
 
-test('highlights code immediately when forceAutoSize is true (detail page)', () => {
+test('highlights code without waiting for the viewport on the detail page', async () => {
   // forceAutoSize skips the observer and starts highlighted=true, so
   // SyntaxHighlighter renders directly (mocked to return children as text node,
   // no <pre> wrapper).
   const { container } = renderSnippet({ forceAutoSize: true });
-  expect(container.querySelector('pre')).not.toBeInTheDocument();
+  await waitFor(() => expect(container.querySelector('pre')).not.toBeInTheDocument());
 });
 
 test('switches to highlighted output once IntersectionObserver fires', async () => {

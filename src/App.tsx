@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { GlassProvider } from 'glass-design-system';
 import './App.css';
+import './code.css';
 import type { CreateSnippetHandle } from './pages/CreateSnippet';
 import SnippetPage from './pages/SnippetPage';
 import Docs from './pages/Docs';
@@ -12,7 +13,7 @@ import LanguagePage from './pages/LanguagePage';
 import Privacy from './pages/Privacy';
 import Stats from './pages/Stats';
 import NotFound from './pages/NotFound';
-import type { SearchbarHandle } from './components/Searchbar';
+import type { FinderHandle } from './components/Finder';
 import Spinner from './components/Spinner';
 import BackgroundAnimation from './components/BackgroundAnimation';
 import HomePage from './components/HomePage';
@@ -49,7 +50,7 @@ const App = () => {
     useState<ThemePreferences>(getDefaultThemePreferences);
   const [homeRestore] = useState(consumeHomeRestoreFlag);
   const createSnippetRef = useRef<CreateSnippetHandle>(null);
-  const searchbarRef = useRef<SearchbarHandle>(null);
+  const searchbarRef = useRef<FinderHandle>(null);
   const navigate = useNavigate();
   const navType = useNavigationType();
   useVisitCounter();
@@ -127,6 +128,8 @@ const App = () => {
               background: APP_BACKGROUND,
               showLineNumbers: themePreferences.showLineNumbers,
               setLineNumbers: (value) => updatePreference('showLineNumbers', value),
+              wrapLines: themePreferences.wrapLines,
+              setWrapLines: (value) => updatePreference('wrapLines', value),
               theme: themePreferences.theme,
               setTheme: (value) => updatePreference('theme', value),
               autoSize: themePreferences.autoSize,
@@ -144,7 +147,7 @@ const App = () => {
                   element={<HomePage createSnippetRef={createSnippetRef} searchbarRef={searchbarRef} />}
                 />
                 <Route path="/snippets/:id" element={<SnippetPageRoute />} />
-                <Route path="/language/:language" element={<LanguagePage />} />
+                <Route path="/language/:language" element={<LanguagePage searchbarRef={searchbarRef} />} />
                 <Route path="/favorites" element={<Favorites />} />
                 <Route path="/docs" element={<Docs />} />
                 <Route path="/stats" element={<Stats />} />

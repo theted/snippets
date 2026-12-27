@@ -72,7 +72,9 @@ const MasonryCard = memo(({ data }: MasonryCardProps) => {
 const MasonryGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => (
   <MasonryContext.Provider value={callbacks}>
     <div className="mt-12 md:mt-16">
+      {/* masonic cannot shrink its item list in place, so filtering starts a fresh one. */}
       <Masonry
+        key={snippets.map(({ id }) => id).join()}
         items={snippets}
         render={MasonryCard}
         columnGutter={32}
@@ -226,6 +228,9 @@ const AutoSizeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
   }, []);
 
   useEffect(() => {
+    // Filtering shortens the list: drop refs to cards that are gone.
+    itemRefs.current.length = snippets.length;
+
     const updateHeights = () => {
       const nextHeights = itemRefs.current.map((element) => element?.offsetHeight ?? 0);
       setItemHeights((currentHeights) =>

@@ -1,23 +1,26 @@
-import { useContext, useEffect, useRef, useState, useTransition, type RefObject } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {
+  useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
+} from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GlassPanel } from 'glass-design-system';
+import { GlassButton, GlassPanel } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
-import Searchbar, { type SearchbarHandle } from '../components/Searchbar';
+import Finder, { type FinderHandle } from '../components/Finder';
 import { SpinFigure } from '../components/Spinner';
 import SnippetForm from '../components/SnippetForm';
 import Modal from '../components/Modal';
 import { ThemeContext } from '../contexts/themeContext';
 import { snippetKeys, useSnippet, useSnippets } from '../hooks/react-query';
+import { formatCountLabel } from '../utils/formatters';
 import { getLanguageLabel } from '../utils/language';
-import { useDebounce } from '../utils/utils';
+import { countLanguages, searchSnippets } from '../utils/searchSnippets';
 import Toast from '../components/Toast';
 import { type SnippetLayout } from '../config';
-import Chip from '../components/Chip';
 import { useFavorites } from '../hooks/useFavorites';
 import { useDeleteSnippetMutation, useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
 import SnippetLayoutToggle from './snippets/SnippetLayoutToggle';
 import SnippetLayouts from './snippets/SnippetLayouts';
+import useSnippetKeys, { focusSnippet } from './snippets/useSnippetKeys';
 import {
   getSnippetEmptyStateMessage,
   getStoredSnippetLayout,
@@ -26,51 +29,63 @@ import {
 } from './snippets/snippetLayoutUtils';
 
 type Props = {
-  searchbarRef?: RefObject<SearchbarHandle | null>;
+  searchbarRef?: RefObject<FinderHandle | null>;
   initialLanguage?: string;
 };
 
 export const _resetSnippetsLoaded = resetSnippetsLoaded;
 
-const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { theme } = useContext(ThemeContext);
-  const { isFavorite, toggle: toggleFavorite } = useFavorites();
-  const lastEditingIdRef = useRef<SnippetId | null>(null);
-  const [editingId, setEditingId] = useState<SnippetId | null>(null);
-  const [search, setSearch] = useState('');
-  const [languageFilter, setLanguageFilter] = useState<string | null>(initialLanguage ?? null);
-  const [isSearchTransitioning, startSearchTransition] = useTransition();
-  const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-  const [capturedEditError, setCapturedEditError] = useState<string | null>(null);
+const MOBILE_QUERY = '(max-width: 767px)';
+const NO_SNIPPETS: SnippetRecord[] = [];
+
+const useIsMobile = () => {
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const mediaQuery = window.matchMedia(MOBILE_QUERY);
     const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
 
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  const effectiveLayout: SnippetLayout = isMobile ? 'stream' : layout;
-  const debouncedSearchQuery = useDebounce(search, 600);
-  const hasSearchQuery = debouncedSearchQuery.trim().length > 0;
-  const snippetsQuery = useSnippets({ language: languageFilter ?? undefined });
-  const searchQuery = useSnippets(
-    { q: hasSearchQuery ? debouncedSearchQuery : undefined },
-    { enabled: hasSearchQuery },
-  );
+  return isMobile;
+};
 
-  const snippets = snippetsQuery.data ?? [];
+const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { theme } = useContext(ThemeContext);
+  const { isFavorite, toggle: toggleFavorite } = useFavorites();
+  const finderRef = useRef<FinderHandle>(null);
+  const lastEditingIdRef = useRef<SnippetId | null>(null);
+  const [editingId, setEditingId] = useState<SnippetId | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
+  const isMobile = useIsMobile();
+  const [capturedEditError, setCapturedEditError] = useState<string | null>(null);
+
+  // The field owns the text: the router applies URL changes in a transition, which
+  // drops keystrokes from a controlled input. The URL only keeps a copy.
+  const [query, setQueryText] = useState(() => searchParams.get('q') ?? '');
+  const languageFilter = initialLanguage ?? null;
+  const effectiveLayout: SnippetLayout = isMobile ? 'stream' : layout;
+  // Every snippet is already here, so filtering happens as you type.
+  const snippetsQuery = useSnippets({});
+  const snippets = snippetsQuery.data ?? NO_SNIPPETS;
   const error = snippetsQuery.error;
-  const searchResults = searchQuery.data ?? [];
-  const isSearching = Boolean(search);
-  const isLoadingResults =
-    (hasSearchQuery && searchQuery.isPending) ||
-    isSearchTransitioning ||
-    debouncedSearchQuery !== search;
+  const languages = useMemo(() => countLanguages(snippets), [snippets]);
+  const inLanguage = useMemo(
+    () => (languageFilter
+      ? snippets.filter((snippet) => snippet.language === languageFilter)
+      : snippets),
+    [snippets, languageFilter],
+  );
+  const visible = useMemo(() => searchSnippets(inLanguage, query), [inLanguage, query]);
+
+  const focusSearch = useCallback(() => finderRef.current?.focus(), []);
+  useImperativeHandle(searchbarRef, () => ({ focus: focusSearch }), [focusSearch]);
+  useSnippetKeys(focusSearch);
 
   useEffect(() => {
     if (snippets.length > 0) {
@@ -117,19 +132,9 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     window.localStorage.setItem('snippetLayout', nextLayout);
   };
 
-  const onDelete = (id: SnippetId) => {
-    removeSnippet(id);
-  };
-
-  const onEdit = (id: SnippetId) => {
-    setEditingId(id);
-  };
-
-  const onSearch = (value: string) => {
-    setLanguageFilter(null);
-    startSearchTransition(() => {
-      setSearch(value);
-    });
+  const setQuery = (value: string) => {
+    setQueryText(value);
+    setSearchParams(value ? { q: value } : {}, { replace: true });
   };
 
   const closeModal = () => {
@@ -139,7 +144,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   };
 
   const onFilterLanguage = (language: string) => {
-    navigate(`/language/${language}`);
+    navigate({ pathname: `/language/${encodeURIComponent(language)}`, search: query ? `?q=${encodeURIComponent(query)}` : '' });
   };
 
   const updateSnippet = (formValues: SnippetFormValues) => {
@@ -150,53 +155,80 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     updateSnippetMutation({ ...editingSnippetData, ...formValues });
   };
 
+  const renderResults = () => {
+    if (snippetsQuery.isPending) {
+      return (
+        <div className="results-empty">
+          <SpinFigure />
+        </div>
+      );
+    }
+
+    if (snippets.length === 0 && error) {
+      return (
+        <div className="results-empty">
+          <p>The archive did not load.</p>
+          <GlassButton size="sm" onClick={() => { void snippetsQuery.refetch(); }}>Try again</GlassButton>
+        </div>
+      );
+    }
+
+    if (inLanguage.length === 0) {
+      return <p className="results-empty">{getSnippetEmptyStateMessage(languageFilter)}</p>;
+    }
+
+    if (visible.length === 0) {
+      return (
+        <div className="results-empty">
+          <p>
+            Nothing matches &ldquo;{query}&rdquo;
+            {languageFilter ? ` in ${getLanguageLabel(languageFilter)}` : ''}.
+          </p>
+          <GlassButton size="sm" onClick={() => { setQuery(''); focusSearch(); }}>Clear search</GlassButton>
+        </div>
+      );
+    }
+
+    return (
+      <SnippetLayouts
+        snippets={visible}
+        layout={effectiveLayout}
+        onDelete={removeSnippet}
+        onEdit={setEditingId}
+        theme={theme}
+        isFavorite={isFavorite}
+        onToggleFavorite={toggleFavorite}
+        onFilterLanguage={onFilterLanguage}
+        prefetch={prefetch}
+      />
+    );
+  };
+
   return (
-    <section className="w-full">
-      <Searchbar
-        ref={searchbarRef}
-        onSearch={onSearch}
-        results={searchResults}
-        isLoadingResults={isLoadingResults}
-        isSearching={isSearching}
-        debouncedQuery={debouncedSearchQuery}
+    <section className="archive" aria-label="Snippets">
+      <Finder
+        ref={finderRef}
+        query={query}
+        onQueryChange={setQuery}
+        languages={languages}
+        activeLanguage={languageFilter}
+        total={snippets.length}
+        onEnterResults={() => focusSnippet(0)}
       />
 
-      {languageFilter && (
-        <div className="mt-4 flex items-center gap-2">
-          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-subtle)]">
-            Filtered by
-          </span>
-          <Chip
-            variant="accent"
-            size="md"
-            onRemove={() => (initialLanguage ? navigate('/') : setLanguageFilter(null))}
-          >
-            {getLanguageLabel(languageFilter)}
-          </Chip>
-        </div>
-      )}
-
-      {!isSearching && !isMobile && (
-        <SnippetLayoutToggle layout={layout} onChange={handleLayoutChange} />
-      )}
-
-      {snippets.length === 0 ? (
-        <p className="search-results-status mt-12" style={{ paddingTop: '1rem' }}>
-          {getSnippetEmptyStateMessage(languageFilter)}
+      <div className="results-bar">
+        <p className="results-bar__count" role="status">
+          {query
+            ? `${visible.length} of ${formatCountLabel(inLanguage.length, 'snippet')}`
+            : formatCountLabel(inLanguage.length, 'snippet')}
         </p>
-      ) : (
-        <SnippetLayouts
-          snippets={snippets}
-          layout={effectiveLayout}
-          onDelete={onDelete}
-          onEdit={onEdit}
-          theme={theme}
-          isFavorite={isFavorite}
-          onToggleFavorite={toggleFavorite}
-          onFilterLanguage={onFilterLanguage}
-          prefetch={prefetch}
-        />
-      )}
+        <p className="results-bar__keys">
+          <kbd>j</kbd> <kbd>k</kbd> move <kbd>c</kbd> copy <kbd>Enter</kbd> open
+        </p>
+        {!isMobile && <SnippetLayoutToggle layout={layout} onChange={handleLayoutChange} />}
+      </div>
+
+      {renderResults()}
 
       {editingId !== null && (
         <Modal closeModal={closeModal}>

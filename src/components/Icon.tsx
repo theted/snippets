@@ -16,6 +16,8 @@ export type IconName =
   | 'close'
   | 'chart'
   | 'link'
+  | 'check'
+  | 'search'
   | 'layout-auto'
   | 'layout-spotlight'
   | 'layout-grid'
@@ -42,6 +44,17 @@ const ICON_SVGS: Partial<Record<IconName, React.ReactElement>> = {
       <rect x="0" y="0" width="14" height="1.8" rx="0.9" />
       <rect x="0" y="4.1" width="14" height="1.8" rx="0.9" />
       <rect x="0" y="8.2" width="14" height="1.8" rx="0.9" />
+    </svg>
+  ),
+  check: (
+    <svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 5.5 4.3 8.8 11 1.2" />
+    </svg>
+  ),
+  search: (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <circle cx="6.8" cy="6.8" r="5.2" />
+      <path d="m10.8 10.8 4 4" />
     </svg>
   ),
   close: (

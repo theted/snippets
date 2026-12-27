@@ -29,11 +29,6 @@ vi.mock('gsap', () => ({
   },
 }));
 
-// Mock the debounce hook so searches fire immediately without a 600ms wait
-vi.mock('../utils/utils', () => ({
-  useDebounce: <T,>(value: T) => value,
-}));
-
 vi.mock('../utils/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -101,40 +96,38 @@ test('shows error state when the fetch fails', async () => {
 
 // ─── Searching ────────────────────────────────────────────────────────────────
 
-test('calls get with the search query when the user types', async () => {
-  // Type a single character to keep this deterministic: React 19's automatic
-  // batching can collapse rapid multi-character typing into one render, making
-  // intermediate query keys unpredictable. One character = one render = one call.
+test('narrows the list as the user types, and can be cleared', async () => {
   const user = userEvent.setup();
   renderSnippets();
-
   await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
 
-  vi.mocked(api.get).mockResolvedValue([mockSnippets[0]]);
-  await user.type(screen.getByPlaceholderText(/search snippets/i), 'f');
+  await user.type(screen.getByRole('searchbox'), 'hello');
+  expect(screen.queryByText('First snippet')).not.toBeInTheDocument();
+  expect(screen.getByText('Second snippet')).toBeInTheDocument();
+  expect(screen.getByText('1 of 2 snippets')).toBeInTheDocument();
 
-  await waitFor(() => {
-    expect(api.get).toHaveBeenCalledWith(expect.stringContaining('q=f'));
-  });
+  await user.type(screen.getByRole('searchbox'), 'zzz');
+  expect(screen.getByText(/nothing matches/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /clear search/i }));
+  expect(screen.getByText('First snippet')).toBeInTheDocument();
 });
 
-test('grid stays unchanged while search shows only matching results in the dropdown', async () => {
+test('can be driven from the keyboard', async () => {
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
   const user = userEvent.setup();
   renderSnippets();
+  await waitFor(() => expect(screen.getByText('First snippet')).toBeInTheDocument());
 
-  await waitFor(() => expect(screen.getByText('Second snippet')).toBeInTheDocument());
-
-  vi.mocked(api.get).mockResolvedValue([mockSnippets[0]]);
-  await user.type(screen.getByPlaceholderText(/search snippets/i), 'first');
-
-  await waitFor(() => {
-    // The API is called with the search query for the dropdown results
-    expect(api.get).toHaveBeenCalledWith(expect.stringContaining('q='));
-  });
-
-  // Grid is independent of search — both snippets remain visible in the grid
-  expect(screen.getAllByText('First snippet').length).toBeGreaterThan(0);
-  expect(screen.getByText('Second snippet')).toBeInTheDocument();
+  await user.keyboard('/');
+  expect(screen.getByRole('searchbox')).toHaveFocus();
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('link', { name: 'First snippet' })).toHaveFocus();
+  await user.keyboard('j');
+  expect(screen.getByRole('link', { name: 'Second snippet' })).toHaveFocus();
+  await user.keyboard('c');
+  expect(writeText).toHaveBeenCalledWith('def hello(): pass');
+  await user.keyboard('kk');
+  expect(screen.getByRole('searchbox')).toHaveFocus();
 });
 
 // ─── Deleting a snippet ───────────────────────────────────────────────────────

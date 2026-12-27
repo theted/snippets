@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { CreateSnippetHandle } from '../pages/CreateSnippet';
 import CreateSnippet from '../pages/CreateSnippet';
-import type { SearchbarHandle } from './Searchbar';
+import type { FinderHandle } from './Finder';
 import Preferences from '../pages/Preferences';
 import Snippets from '../pages/Snippets';
 import AccountMenu from './account/AccountMenu';
@@ -12,7 +12,7 @@ import HomeMobileMenu from './home/HomeMobileMenu';
 
 type Props = {
   createSnippetRef: RefObject<CreateSnippetHandle | null>;
-  searchbarRef: RefObject<SearchbarHandle | null>;
+  searchbarRef: RefObject<FinderHandle | null>;
 };
 
 const HomePage = ({ createSnippetRef, searchbarRef }: Props) => (
@@ -34,7 +34,7 @@ const HomePage = ({ createSnippetRef, searchbarRef }: Props) => (
 
     <footer className="app-footer">
       <p className="app-footer-text">
-        © {new Date().getFullYear()} Snippets · Deep-Focus Code Archive ·{' '}
+        © {new Date().getFullYear()} Snippets ·{' '}
         <Link to="/privacy" className="app-footer-link">Privacy</Link>
       </p>
     </footer>

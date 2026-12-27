@@ -5,6 +5,8 @@ export type ThemeContextValue = {
   background: string;
   showLineNumbers: boolean;
   setLineNumbers: (nextValue: boolean) => void;
+  wrapLines: boolean;
+  setWrapLines: (nextValue: boolean) => void;
   theme: string;
   setTheme: (theme: string) => void;
   autoSize: boolean;
@@ -17,6 +19,8 @@ const defaults: ThemeContextValue = {
   background: 'oklch(0.18 0.03 258)',
   showLineNumbers: true,
   setLineNumbers: () => {},
+  wrapLines: false,
+  setWrapLines: () => {},
   theme: DEFAULT_THEME,
   setTheme: () => {},
   autoSize: false,

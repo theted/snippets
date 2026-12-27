@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { GlassButton } from 'glass-design-system';
-import Icon from '../components/Icon';
 import Snippets from './Snippets';
+import type { FinderHandle } from '../components/Finder';
 import { getLanguageLabel } from '../utils/language';
 
-const LanguagePage: React.FC = () => {
+type Props = {
+  searchbarRef?: RefObject<FinderHandle | null>;
+};
+
+const LanguagePage = ({ searchbarRef }: Props) => {
   const { language = '' } = useParams<{ language: string }>();
   const displayName = getLanguageLabel(language);
+  const ownRef = useRef<FinderHandle>(null);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -19,27 +23,14 @@ const LanguagePage: React.FC = () => {
   return (
     <>
       <div className="app-shell">
-        <header className="app-hero">
-          <p className="app-kicker">Language Archive</p>
-          <h1 className="app-title">
-            <span>{displayName}</span>
-          </h1>
-          <p className="app-subtitle">
-            All snippets written in {displayName}.
-          </p>
-          <div className="app-toolbar">
-            <GlassButton as={Link} to="/" size="lg" className="whitespace-nowrap">
-              <Icon name="home" />
-              <span>All snippets</span>
-            </GlassButton>
-          </div>
+        <header className="page-head">
+          <h1 className="page-head__title">{displayName}</h1>
+          <Link to="/" className="app-footer-link page-head__back">All snippets</Link>
         </header>
-        <Snippets key={language} initialLanguage={language} />
+        <Snippets searchbarRef={searchbarRef ?? ownRef} initialLanguage={language} />
       </div>
       <footer className="app-footer">
-        <p className="app-footer-text">
-          © {new Date().getFullYear()} Snippets · Deep-Focus Code Archive
-        </p>
+        <p className="app-footer-text">© {new Date().getFullYear()} Snippets</p>
       </footer>
     </>
   );

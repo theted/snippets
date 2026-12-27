@@ -124,6 +124,14 @@ const Docs: React.FC = () => {
             />
           </Section>
 
+          <Section label="Reading">
+            <ShortcutRow chord={[['/']]} description="Search" detail="Ctrl + L works too." />
+            <ShortcutRow chord={[['J'], ['K']]} description="Next and previous snippet" detail="Arrow keys also move once a snippet has focus." />
+            <ShortcutRow chord={[['Enter']]} description="Open the focused snippet" />
+            <ShortcutRow chord={[['C']]} description="Copy the focused snippet" detail="On a snippet’s own page, C copies it." />
+            <ShortcutRow chord={[['F']]} description="Save or unsave the focused snippet" />
+          </Section>
+
           {/* Shortcuts ── Archive */}
           <Section label="Archive">
             <ShortcutRow
@@ -152,18 +160,13 @@ const Docs: React.FC = () => {
           <Section label="Search">
             <ShortcutRow
               chord={[['↓']]}
-              description="Move focus into search results"
-              detail="When the search input is focused and results are visible, ArrowDown moves focus to the first result."
-            />
-            <ShortcutRow
-              chord={[['↑'], ['↓']]}
-              description="Navigate between results"
-              detail="ArrowUp and ArrowDown step through the results list. ArrowUp from the first item returns focus to the search input."
+              description="Move from the search field to the first match"
+              detail="ArrowDown or Enter in the search field."
             />
             <ShortcutRow
               chord={[['Escape']]}
-              description="Clear search & return to stream"
-              detail="Clears the search term and restores the full snippet stream."
+              description="Clear the search"
+              detail="Press it again to leave the field."
             />
           </Section>
 
@@ -181,8 +184,8 @@ const Docs: React.FC = () => {
             <Kicker className="mb-5 text-[0.65rem] tracking-[0.36em]">Tips &amp; tricks</Kicker>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Tip
-                title="Search is debounced"
-                body="Results update 600 ms after you stop typing — keeps the experience smooth on large archives without intermediate flicker."
+                title="Search as you type"
+                body="Every word has to appear in the title, description, code or language. The search stays in the address bar, so you can share it."
               />
               <Tip
                 title="100+ syntax themes"
@@ -190,15 +193,15 @@ const Docs: React.FC = () => {
               />
               <Tip
                 title="Line numbers are optional"
-                body="Toggle them in Preferences. They're off by default to keep focus on the code itself, but useful when referencing specific lines."
+                body="Toggle them in Preferences. They are on until you turn them off, and are never copied with the code."
               />
               <Tip
                 title="Snippet detail page"
                 body="Click any snippet title to open its own URL. Share it directly or bookmark it — each snippet has a stable, permanent address."
               />
               <Tip
-                title="Edit controls appear on hover"
-                body="On desktop, the Delete and Edit buttons slide in when you hover a snippet card. On touch devices they're always visible."
+                title="Only your own snippets can change"
+                body="Edit and Delete show on snippets you created."
               />
               <Tip
                 title="Optimistic UI"

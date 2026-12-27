@@ -18,11 +18,11 @@ const layoutIcons: Record<SnippetLayout, IconName> = {
 };
 
 const SnippetLayoutToggle = ({ layout, onChange }: Props) => (
-  <div className="mt-6 flex justify-end">
+  <div className="layout-toggle">
     <GlassPanel
       padding="none"
       intensity="subtle"
-      className="rounded-[1.4rem] inline-flex items-center gap-1.5 px-3 py-2.5"
+      className="rounded-[1rem] inline-flex items-center gap-1 p-1"
     >
       {LAYOUT_OPTIONS.map((option) => (
         <GlassButton
@@ -32,9 +32,9 @@ const SnippetLayoutToggle = ({ layout, onChange }: Props) => (
           pressed={layout === option}
           onClick={() => onChange(option)}
           title={option}
+          aria-label={option}
         >
           <Icon name={layoutIcons[option]} />
-          <span className="hidden sm:inline">{option}</span>
         </GlassButton>
       ))}
     </GlassPanel>

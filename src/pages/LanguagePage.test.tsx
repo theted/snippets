@@ -24,10 +24,6 @@ vi.mock('../utils/api', () => ({
   remove: vi.fn(),
 }));
 
-vi.mock('../utils/utils', () => ({
-  useDebounce: <T,>(value: T) => value,
-}));
-
 const mockSnippets = [
   { id: 1, title: 'JS snippet', content: 'const x = 1;', language: 'javascript' },
   { id: 2, title: 'Also JS', content: 'const y = 2;', language: 'javascript' },
@@ -92,20 +88,12 @@ test('renders "All snippets" link back to home', () => {
   expect(screen.getByRole('link', { name: /all snippets/i })).toBeInTheDocument();
 });
 
-test('dismissing the language filter chip navigates to home', async () => {
+test('choosing "All" among the languages navigates home', async () => {
   const user = userEvent.setup();
   renderLanguagePage('javascript');
 
-  // Wait for snippets to load so the filter chip is visible
-  await waitFor(() => expect(screen.getByText(/filtered by/i)).toBeInTheDocument());
+  const languages = await screen.findByRole('navigation', { name: 'Languages' });
+  await user.click(within(languages).getByRole('link', { name: /^all \d/i }));
 
-  // The filter chip is a <button> whose accessible name is the language display name.
-  // (The × glyph is aria-hidden.) Find it inside the "Filtered by" region.
-  const filterRegion = screen.getByText(/filtered by/i).parentElement!;
-  const removeButton = within(filterRegion).getByRole('button', { name: /javascript/i });
-  await user.click(removeButton);
-
-  await waitFor(() => {
-    expect(screen.getByTestId('home-stub')).toBeInTheDocument();
-  });
+  expect(screen.getByTestId('home-stub')).toBeInTheDocument();
 });
