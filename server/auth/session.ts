@@ -8,6 +8,8 @@ const AUTH_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 const sessionCookieSchema = z.object({
   userId: z.number().int().positive(),
+  /** Epoch seconds. */
+  expiresAt: z.number().int().positive(),
 });
 
 type SessionCookiePayload = z.infer<typeof sessionCookieSchema>;
@@ -27,12 +29,17 @@ const cookieOptions = (config: AppConfig) => ({
   secure: config.auth.sessionCookie.secure,
 });
 
+export const createSessionValue = (userId: number, now = Date.now()) => JSON.stringify({
+  userId,
+  expiresAt: Math.floor(now / 1000) + AUTH_SESSION_MAX_AGE_SECONDS,
+});
+
 export const setAuthSessionCookie = (
   reply: FastifyReply,
   config: AppConfig,
-  payload: SessionCookiePayload,
+  payload: Pick<SessionCookiePayload, 'userId'>,
 ) => {
-  reply.setCookie(config.auth.sessionCookie.name, JSON.stringify(payload), {
+  reply.setCookie(config.auth.sessionCookie.name, createSessionValue(payload.userId), {
     ...cookieOptions(config),
     maxAge: AUTH_SESSION_MAX_AGE_SECONDS,
   });
@@ -59,7 +66,8 @@ export const readSessionCookie = (
   }
 
   try {
-    return sessionCookieSchema.parse(JSON.parse(unsignedCookie.value));
+    const session = sessionCookieSchema.parse(JSON.parse(unsignedCookie.value));
+    return session.expiresAt > Date.now() / 1000 ? session : null;
   } catch {
     return null;
   }

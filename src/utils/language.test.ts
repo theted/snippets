@@ -17,3 +17,7 @@ test('falls back to a readable label for unknown languages', () => {
 test('returns the plaintext label for missing values', () => {
   expect(getLanguageLabel(undefined)).toBe('Text');
 });
+
+test('labels any stored language with text', () => {
+  expect(typeof getLanguageLabel('brainfuck')).toBe('string');
+});

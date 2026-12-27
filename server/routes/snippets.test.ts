@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { SNIPPET_LIMITS, type AuthUser, type CreateSnippet, type Snippet, type UserId } from '../../src/types';
 import type { GoogleAuthService } from '../auth/google';
-import { createRequireUser } from '../auth/session';
+import { createRequireUser, createSessionValue } from '../auth/session';
 import { SnippetCache } from '../cache/snippetCache';
 import type { AppConfig } from '../config';
 import type { SnippetStore } from '../database/snippetStore';
@@ -64,7 +64,7 @@ const buildTestApp = async (authService?: GoogleAuthService) => {
   await registerSnippetRoutes(app, store, new SnippetCache(), createRequireUser(config, authService));
 
   const sessionFor = (user: AuthUser) => ({
-    [config.auth.sessionCookie.name]: app.signCookie(JSON.stringify({ userId: user.id })),
+    [config.auth.sessionCookie.name]: app.signCookie(createSessionValue(user.id)),
   });
 
   return { app, store, sessionFor };
@@ -244,5 +244,35 @@ describe('auth failing closed in production', () => {
     const app = await build(prod(true));
     const response = await app.inject({ method: 'POST', url: '/snippets', payload: input });
     expect(response.statusCode).toBe(201);
+  });
+});
+
+describe('session and input limits', () => {
+  const week = 7 * 24 * 60 * 60 * 1000;
+
+  it.each([
+    ['has expired', createSessionValue(alice.id, Date.now() - week - 1000)],
+    ['is incomplete', JSON.stringify({ userId: alice.id })],
+  ])('rejects a signed session that %s', async (_label, value) => {
+    const { app } = await buildTestApp(googleAuthService);
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/snippets/1',
+      cookies: { [config.auth.sessionCookie.name]: app.signCookie(value) },
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it.each([
+    `/snippets?q=${'a'.repeat(201)}`,
+    '/snippets?q=a%00b',
+    '/snippets/1e30',
+  ])('answers 400 to %s', async (url) => {
+    const { app } = await buildTestApp(googleAuthService);
+    app.setErrorHandler((error, _request, reply) => reply.status(error instanceof ZodError ? 400 : 500).send({}));
+
+    expect((await app.inject({ method: 'GET', url })).statusCode).toBe(400);
   });
 });

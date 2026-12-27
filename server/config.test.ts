@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { resolveSessionSecret } from './config';
+import { resolveCorsOrigin, resolveSessionSecret } from './config';
 
 describe('resolveSessionSecret', () => {
   it('uses a strong configured secret in production', () => {
@@ -24,5 +24,26 @@ describe('resolveSessionSecret', () => {
       secret: 'local-dev-session-secret',
       ephemeral: false,
     });
+  });
+});
+
+describe('resolveCorsOrigin', () => {
+  const allows = (origin: ReturnType<typeof resolveCorsOrigin>, url: string) =>
+    origin instanceof RegExp && origin.test(url);
+
+  it('is same-origin only in production when unset', () => {
+    expect(resolveCorsOrigin('production', undefined)).toBe(false);
+  });
+
+  it('allows only local origins in development when unset', () => {
+    const origin = resolveCorsOrigin('development', undefined);
+    expect(allows(origin, 'http://localhost:5173')).toBe(true);
+    expect(allows(origin, 'http://localhost.example.com')).toBe(false);
+    expect(allows(origin, 'https://example.com')).toBe(false);
+  });
+
+  it('reads a comma-separated allow-list', () => {
+    expect(resolveCorsOrigin('production', 'https://a.test, https://b.test'))
+      .toEqual(['https://a.test', 'https://b.test']);
   });
 });

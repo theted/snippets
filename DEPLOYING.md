@@ -111,7 +111,7 @@ this file. Variables not listed here use the defaults shown in
 | `ALLOW_ANONYMOUS_WRITES` | `false` | Explicit opt-in to open writes in production without Google auth. |
 | `WRITE_RATE_LIMIT_PER_MINUTE` | `30` | Per-IP limit for POST/PUT/DELETE (429); `0` disables. |
 | `TRUST_PROXY_HOPS` | `1` | Proxy hops whose `X-Forwarded-For` is trusted. |
-| `CORS_ORIGIN` | `https://snippets.example.com` | Restricts CORS to your domain. If omitted, all origins are allowed (unsafe in production). |
+| `CORS_ORIGIN` | `https://snippets.example.com` | Comma-separated allow-list of other origins that may call the API. If omitted, production answers same-origin requests only (the app proxies `/api`, so that is enough). |
 
 ### Required for database backend
 
