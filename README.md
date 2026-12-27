@@ -2,11 +2,15 @@
 
 A lightweight web app for storing and browsing code snippets, built with React 19, TypeScript, and Vite.
 
-![The Snippets home page: a search field and language filters above a grid of highlighted code with line numbers](docs/screenshot.webp)
+![The Snippets home page: a search field, language filters and tags above a grid of highlighted code with line numbers](docs/screenshot.webp)
 
-Search covers titles, descriptions, code and language. From the keyboard: `/`
-searches, `j` / `k` move between snippets, `c` copies, `f` saves and `Enter`
-opens.
+Search covers titles, descriptions, code, language and tags, and lights up what
+it found. Pick a language and any number of tags to narrow the list further; the
+address holds all of it (`/language/sql?tag=postgres&tag=performance&q=index`),
+so a filtered list can be shared or bookmarked.
+
+From the keyboard: `/` searches, `j` / `k` move between snippets, `c` copies,
+`f` saves and `Enter` opens.
 
 ---
 
@@ -96,6 +100,23 @@ Or run both Postgres and the database API in Docker:
 ```bash
 docker compose -f docker-compose.postgres.yml --profile database-api up -d
 ```
+
+`GET /snippets` answers with a plain list, newest first. All parameters are
+optional:
+
+| Parameter | Meaning |
+|---|---|
+| `q` | Every word has to appear in the title, description, code, language or tags |
+| `language` | One language |
+| `tag` | Repeat it for snippets that carry all of the tags |
+| `id` | Repeat it for these snippets only |
+| `limit` | Page size, 1–100. Without it the whole list comes back |
+| `cursor` | Start after this snippet: the `X-Next-Cursor` header of the page before |
+| `_sort=id&_order=asc` | Oldest first |
+
+`X-Total-Count` says how many match in all, and the last page has no
+`X-Next-Cursor`. `GET /snippets/facets` counts languages and tags, optionally
+within a `language` and `tag`s.
 
 The database is initialised from the SQL files in `db/migrations/` on first
 boot. For existing databases, apply migrations explicitly:
