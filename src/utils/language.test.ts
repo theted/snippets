@@ -18,6 +18,9 @@ test('returns the plaintext label for missing values', () => {
   expect(getLanguageLabel(undefined)).toBe('Text');
 });
 
-test('labels any stored language with text', () => {
-  expect(typeof getLanguageLabel('brainfuck')).toBe('string');
-});
+test.each(['constructor', '__proto__', 'toString'])(
+  'labels the language "%s" with a string, not an Object.prototype member',
+  (language) => {
+    expect(typeof getLanguageLabel(language)).toBe('string');
+  },
+);
