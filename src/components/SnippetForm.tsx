@@ -3,7 +3,8 @@ import { GlassPanel } from 'glass-design-system';
 import CodeEditor from './CodeEditor';
 import SnippetFormFieldError from './SnippetFormFieldError';
 import SnippetFormMetaFields from './SnippetFormMetaFields';
-import type { SnippetFormValues } from '../types';
+import { SNIPPET_LIMITS, type SnippetFormValues } from '../types';
+import { normalizeTags } from '../utils/tags';
 import {
   EMPTY_FORM_STATE,
   getFormErrors,
@@ -34,6 +35,7 @@ const SnippetForm = ({
   });
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [tagText, setTagText] = useState('');
 
   const errors = getFormErrors(formState);
   const visibleErrors = getVisibleFormErrors(errors, touched, submitAttempted);
@@ -61,6 +63,10 @@ const SnippetForm = ({
     }));
   };
 
+  const handleTagsChange = (tags: string[]) => {
+    setFormState((currentState) => ({ ...currentState, tags }));
+  };
+
   const handleSubmit = () => {
     setSubmitAttempted(true);
 
@@ -68,7 +74,8 @@ const SnippetForm = ({
       return;
     }
 
-    onSubmit(formState);
+    // Ctrl+Enter from the tag field saves before the last tag has been added.
+    onSubmit({ ...formState, tags: normalizeTags([...formState.tags, tagText]).slice(0, SNIPPET_LIMITS.tags) });
   };
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -131,6 +138,9 @@ const SnippetForm = ({
           errors={visibleErrors}
           isEditing={isEditing}
           onInputChange={handleInputChange}
+          onTagsChange={handleTagsChange}
+          tagText={tagText}
+          onTagTextChange={setTagText}
           onBlurField={handleBlurField}
           closeModal={closeModal}
         />
