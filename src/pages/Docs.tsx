@@ -190,7 +190,7 @@ const Docs: React.FC = () => {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Tip
                 title="Search as you type"
-                body="Every word has to appear in the title, description, code, language or tags."
+                body="Every word has to appear in the title, description, code, language or tags. What matches lights up."
               />
               <Tip
                 title="Combine tags, language and search"

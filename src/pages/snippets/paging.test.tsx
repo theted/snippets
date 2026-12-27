@@ -128,6 +128,14 @@ test('search reaches snippets that have not loaded', async () => {
   expect(asked().filter((path) => path.includes('q='))).toHaveLength(1);
 });
 
+test('marks the lines that match', async () => {
+  open('/?q=needle');
+  await screen.findByRole('link', { name: 'Snippet 1' });
+
+  const lines = [...document.querySelectorAll('.code-line')];
+  await waitFor(() => expect(lines.map((line) => line.hasAttribute('data-hit'))).toEqual([false, true]));
+});
+
 test('tags narrow the list together with language and search, all of it in the address', async () => {
   const user = userEvent.setup();
   const address = open('/');

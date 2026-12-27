@@ -153,6 +153,18 @@ div.code-block { padding: 0.75rem 0 !important; overflow: visible !important; }
   transition: opacity 200ms ease;
 }
 
+/* ─── Search hits: what you searched for is lit, and its lines are marked ─── */
+
+::highlight(search-hit) {
+  background-color: var(--color-light);
+  color: var(--color-on-light);
+}
+
+.code-line[data-hit]::before {
+  color: var(--color-light);
+  box-shadow: inset 3px 0 0 var(--color-light);
+}
+
 /* ─── Snippet card ──────────────────────────────────────────────────────── */
 
 .snippet-card {

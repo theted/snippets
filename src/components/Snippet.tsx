@@ -9,6 +9,7 @@ import { capitalize } from '../utils/helpers';
 import { getLanguageLabel } from '../utils/language';
 import { listUrl } from '../utils/listUrl';
 import CodeBlock from './code/CodeBlock';
+import useSearchHits from './code/useSearchHits';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
 import Icon from './Icon';
 import Chip from './Chip';
@@ -62,7 +63,9 @@ const Snippet: React.FC<Props> = ({
   // The detail page has one card, so it highlights at once; lists wait for the viewport.
   const [highlighted, setHighlighted] = useState(forceAutoSize);
   const cardRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   useGlassPointer(cardRef);
+  useSearchHits(() => headerRef.current?.children);
   const languageLabel = getLanguageLabel(language);
   const Heading = forceAutoSize ? 'h1' : 'h2';
 
@@ -121,7 +124,7 @@ const Snippet: React.FC<Props> = ({
       style={{ maxHeight: forceAutoSize ? undefined : compact ? '500px' : '650px' }}
       onClick={handleCardClick}
     >
-      <header className="snippet-card__header">
+      <header ref={headerRef} className="snippet-card__header">
         <Heading className="snippet-card__title">
           {forceAutoSize ? heading : (
             <Link to={`/snippets/${id}`} data-snippet-link>{heading}</Link>

@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { GlassButton, GlassPanel } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
 import Finder, { type FinderHandle } from '../components/Finder';
+import { SearchWordsContext } from '../components/code/useSearchHits';
 import { SpinFigure } from '../components/Spinner';
 import SnippetForm from '../components/SnippetForm';
 import Modal from '../components/Modal';
@@ -13,6 +14,7 @@ import { ThemeContext } from '../contexts/themeContext';
 import { snippetKeys, useFacets, useSnippet } from '../hooks/react-query';
 import { get } from '../utils/api';
 import { listUrl } from '../utils/listUrl';
+import { searchWords } from '../utils/searchSnippets';
 import Toast from '../components/Toast';
 import { type SnippetLayout } from '../config';
 import { useFavorites } from '../hooks/useFavorites';
@@ -88,6 +90,8 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     () => facets?.tags.filter(({ tag }) => !tags.includes(tag)) ?? [],
     [facets, tags],
   );
+  // A single letter is everywhere: marking it would only add noise.
+  const markedWords = useMemo(() => searchWords(query).filter((word) => word.length > 1), [query]);
   const isFiltered = Boolean(query.trim()) || tags.length > 0;
 
   const focusSearch = useCallback(() => finderRef.current?.focus(), []);
@@ -174,21 +178,23 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const renderResults = () => {
     if (snippets.length > 0) {
       return (
-        <SnippetLayouts
-          snippets={snippets}
-          layout={isMobile ? 'stream' : layout}
-          actions={{
-            theme,
-            isFavorite,
-            onDelete: removeSnippet,
-            onEdit: setEditingId,
-            onToggleFavorite: toggleFavorite,
-            onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
-            prefetch,
-            tagUrl,
-            activeTags: tags,
-          }}
-        />
+        <SearchWordsContext.Provider value={markedWords}>
+          <SnippetLayouts
+            snippets={snippets}
+            layout={isMobile ? 'stream' : layout}
+            actions={{
+              theme,
+              isFavorite,
+              onDelete: removeSnippet,
+              onEdit: setEditingId,
+              onToggleFavorite: toggleFavorite,
+              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
+              prefetch,
+              tagUrl,
+              activeTags: tags,
+            }}
+          />
+        </SearchWordsContext.Provider>
       );
     }
 
