@@ -78,6 +78,20 @@ export const getSnippetEmptyStateMessage = (languageFilter: string | null) => {
   return `No snippets with language "${getLanguageLabel(languageFilter)}"`;
 };
 
+const joinWithAnd = (parts: string[]) => (
+  parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
+);
+
+/** Says what an empty list was asked for, so it is clear what to take away. */
+export const describeFilter = (
+  { language, tags, query }: { language: string | null; tags: string[]; query: string },
+) => [
+  query ? `Nothing matches “${query}”` : 'Nothing',
+  language ? ` in ${getLanguageLabel(language)}` : '',
+  tags.length > 0 ? ` tagged ${joinWithAnd(tags.map((tag) => `#${tag}`))}` : '',
+  '.',
+].join('');
+
 export const groupByCascade = <T,>(items: T[]) => {
   const groups: T[][] = [];
   let index = 0;

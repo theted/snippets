@@ -7,10 +7,12 @@ import { useSnippetPermissions } from '../contexts/authContext';
 import { Snippet as ISnippet, SnippetId } from '../types';
 import { capitalize } from '../utils/helpers';
 import { getLanguageLabel } from '../utils/language';
+import { listUrl } from '../utils/listUrl';
 import CodeBlock from './code/CodeBlock';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
 import Icon from './Icon';
 import Chip from './Chip';
+import SnippetTags from './SnippetTags';
 
 type Props = ISnippet & {
   onDelete: (id: SnippetId) => void;
@@ -23,7 +25,13 @@ type Props = ISnippet & {
   isFavorite?: boolean;
   onToggleFavorite?: (id: SnippetId) => void;
   onFilterLanguage?: (language: string) => void;
+  /** Where a tag leads. By default to every snippet with that tag. */
+  tagUrl?: (tag: string) => string;
+  /** Tags the list is filtered by. */
+  activeTags?: string[];
 };
+
+const taggedUrl = (tag: string) => listUrl({ tags: [tag] });
 
 /** How far outside the viewport a card starts highlighting. */
 const HIGHLIGHT_MARGIN = '800px';
@@ -35,6 +43,7 @@ const Snippet: React.FC<Props> = ({
   content = '',
   description = '',
   language,
+  tags = [],
   userId,
   onDelete,
   onEdit,
@@ -44,6 +53,8 @@ const Snippet: React.FC<Props> = ({
   isFavorite = false,
   onToggleFavorite,
   onFilterLanguage,
+  tagUrl = taggedUrl,
+  activeTags,
 }) => {
   const navigate = useNavigate();
   const canManage = useSnippetPermissions().canManage(userId);
@@ -117,6 +128,7 @@ const Snippet: React.FC<Props> = ({
           )}
         </Heading>
         {description && <p className="snippet-card__description">{description}</p>}
+        {tags.length > 0 && <SnippetTags tags={tags} tagUrl={tagUrl} activeTags={activeTags} />}
       </header>
 
       <CodeBlock

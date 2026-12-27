@@ -39,7 +39,7 @@ const getErrorMessage = (data: unknown, fallbackMessage: string): string => {
   return fallbackMessage;
 };
 
-const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+const send = async <T>(path: string, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> => {
   // Send the session cookie; in local dev the API runs on a different origin.
   const response = await fetch(`${API_BASE}/${path}`, { ...init, credentials: 'include' });
   const data = parseResponseBody(await response.text());
@@ -48,11 +48,35 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
     throw new Error(getErrorMessage(data, response.statusText));
   }
 
-  return data as T;
+  return { data: data as T, headers: response.headers };
 };
+
+const request = async <T>(path: string, init?: RequestInit): Promise<T> => (await send<T>(path, init)).data;
 
 export const get = <T>(path: string): Promise<T> =>
   request<T>(path, { headers: defaultHeaders() });
+
+const headerNumber = (headers: Headers, name: string) => {
+  const value = headers.get(name);
+  return value === null ? null : Number(value);
+};
+
+export type ListResponse<T> = {
+  items: T[];
+  /** Null when the API knows no paging, and `items` is everything. */
+  total: number | null;
+  nextCursor: number | null;
+};
+
+export const getList = async <T>(path: string): Promise<ListResponse<T>> => {
+  const { data, headers } = await send<T[]>(path, { headers: defaultHeaders() });
+
+  return {
+    items: data,
+    total: headerNumber(headers, 'X-Total-Count'),
+    nextCursor: headerNumber(headers, 'X-Next-Cursor'),
+  };
+};
 
 export const post = <TResponse, TBody>(path: string, data: TBody): Promise<TResponse> =>
   request<TResponse>(path, {

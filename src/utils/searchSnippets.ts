@@ -64,6 +64,3 @@ export const countFacets = (
       .map(([tag, count]) => ({ tag, count })),
   };
 };
-
-/** Languages in use, most snippets first. */
-export const countLanguages = (snippets: Snippet[]) => countFacets(snippets).languages;

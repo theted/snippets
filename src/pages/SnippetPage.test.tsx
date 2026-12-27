@@ -30,12 +30,7 @@ vi.mock('gsap', () => ({
   },
 }));
 
-vi.mock('../utils/api', () => ({
-  get: vi.fn(),
-  post: vi.fn(),
-  update: vi.fn(),
-  remove: vi.fn(),
-}));
+vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
 // invalidateSnippetQueries wraps queryClient.invalidateQueries — stub it out
 // so mutations resolve immediately without triggering real cache logic.

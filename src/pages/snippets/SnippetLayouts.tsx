@@ -1,7 +1,5 @@
 import {
-  createContext,
   memo,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -9,7 +7,8 @@ import {
 } from 'react';
 import { Masonry } from 'masonic';
 import type { SnippetLayout } from '../../config';
-import type { Snippet as SnippetRecord, SnippetId } from '../../types';
+import type { Snippet as SnippetRecord } from '../../types';
+import { CardContext, type CardActions } from './cardContext';
 import SnippetCard from './SnippetCard';
 import {
   AUTO_GUTTER,
@@ -25,56 +24,35 @@ import {
   packVariableWidth,
 } from './snippetLayoutUtils';
 
-type LayoutCallbacks = {
-  onDelete: (id: SnippetId) => void;
-  onEdit: (id: SnippetId) => void;
-  theme: string;
-  isFavorite: (id: SnippetId) => boolean;
-  onToggleFavorite: (id: SnippetId) => void;
-  onFilterLanguage: (language: string) => void;
-  prefetch: (id: SnippetId) => void;
-};
-
-type SharedLayoutProps = LayoutCallbacks & {
+type LayoutProps = {
   snippets: SnippetRecord[];
 };
 
-type MasonryCardProps = {
-  data: SnippetRecord;
-  width: number;
-  index: number;
+const MasonryCard = memo(({ data }: { data: SnippetRecord }) => <SnippetCard snippet={data} compact />);
+
+const isContinued = (before: SnippetRecord[], after: SnippetRecord[]) =>
+  before.length <= after.length && before.every(({ id }, index) => id === after[index].id);
+
+/**
+ * masonic can add to the end of its list, but not shrink or reorder it. The number
+ * goes up when the list is another one, and stays when only a page was added.
+ */
+const useListVersion = (snippets: SnippetRecord[]) => {
+  const [list, setList] = useState({ snippets, version: 0 });
+  if (list.snippets === snippets) return list.version;
+
+  const version = isContinued(list.snippets, snippets) ? list.version : list.version + 1;
+  setList({ snippets, version });
+  return version;
 };
 
-const MasonryContext = createContext<LayoutCallbacks | null>(null);
-
-const MasonryCard = memo(({ data }: MasonryCardProps) => {
-  const callbacks = useContext(MasonryContext);
-
-  if (!callbacks) {
-    return null;
-  }
+const MasonryGrid = ({ snippets }: LayoutProps) => {
+  const version = useListVersion(snippets);
 
   return (
-    <SnippetCard
-      snippet={data}
-      compact
-      theme={callbacks.theme}
-      isFavorite={callbacks.isFavorite(data.id)}
-      onDelete={callbacks.onDelete}
-      onEdit={callbacks.onEdit}
-      onToggleFavorite={callbacks.onToggleFavorite}
-      onFilterLanguage={callbacks.onFilterLanguage}
-      prefetch={callbacks.prefetch}
-    />
-  );
-});
-
-const MasonryGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => (
-  <MasonryContext.Provider value={callbacks}>
     <div className="mt-12 md:mt-16">
-      {/* masonic cannot shrink its item list in place, so filtering starts a fresh one. */}
       <Masonry
-        key={snippets.map(({ id }) => id).join()}
+        key={version}
         items={snippets}
         render={MasonryCard}
         columnGutter={32}
@@ -83,39 +61,23 @@ const MasonryGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => (
         itemKey={(snippet) => snippet.id}
       />
     </div>
-  </MasonryContext.Provider>
-);
+  );
+};
 
-const StandardLayout = ({
-  snippets,
-  layout,
-  ...callbacks
-}: SharedLayoutProps & { layout: 'stream' | 'grid' }) => (
+const StandardLayout = ({ snippets, layout }: LayoutProps & { layout: 'stream' | 'grid' }) => (
   <div className={LAYOUT_CLASSES[layout]}>
-    {snippets.map((snippet, index) => {
-      const revealProps = getSnippetRevealProps(layout === 'stream' ? index : undefined);
-
-      return (
-        <SnippetCard
-          key={snippet.id}
-          snippet={snippet}
-          compact={layout !== 'stream'}
-          theme={callbacks.theme}
-          isFavorite={callbacks.isFavorite(snippet.id)}
-          onDelete={callbacks.onDelete}
-          onEdit={callbacks.onEdit}
-          onToggleFavorite={callbacks.onToggleFavorite}
-          onFilterLanguage={callbacks.onFilterLanguage}
-          prefetch={callbacks.prefetch}
-          className={revealProps.className}
-          style={revealProps.style}
-        />
-      );
-    })}
+    {snippets.map((snippet, index) => (
+      <SnippetCard
+        key={snippet.id}
+        snippet={snippet}
+        compact={layout !== 'stream'}
+        {...getSnippetRevealProps(layout === 'stream' ? index : undefined)}
+      />
+    ))}
   </div>
 );
 
-const CascadeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
+const CascadeGrid = ({ snippets }: LayoutProps) => {
   const rows = groupByCascade(snippets);
   let absoluteIndex = 0;
 
@@ -131,26 +93,14 @@ const CascadeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
             key={`${rowIndex}-${row.length}`}
             className={`grid gap-8 md:gap-10 ${CASCADE_ROW_CLASSES[patternIndex]}`}
           >
-            {row.map((snippet, columnIndex) => {
-              const revealProps = getSnippetRevealProps(rowStart + columnIndex);
-
-              return (
-                <SnippetCard
-                  key={snippet.id}
-                  snippet={snippet}
-                  compact={patternIndex > 0}
-                  theme={callbacks.theme}
-                  isFavorite={callbacks.isFavorite(snippet.id)}
-                  onDelete={callbacks.onDelete}
-                  onEdit={callbacks.onEdit}
-                  onToggleFavorite={callbacks.onToggleFavorite}
-                  onFilterLanguage={callbacks.onFilterLanguage}
-                  prefetch={callbacks.prefetch}
-                  className={revealProps.className}
-                  style={revealProps.style}
-                />
-              );
-            })}
+            {row.map((snippet, columnIndex) => (
+              <SnippetCard
+                key={snippet.id}
+                snippet={snippet}
+                compact={patternIndex > 0}
+                {...getSnippetRevealProps(rowStart + columnIndex)}
+              />
+            ))}
           </div>
         );
       })}
@@ -158,25 +108,12 @@ const CascadeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
   );
 };
 
-const SpotlightGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
+const SpotlightGrid = ({ snippets }: LayoutProps) => {
   const [hero, ...rest] = snippets;
 
   return (
     <div className="mt-12 md:mt-16">
-      {hero && (
-        <SnippetCard
-          snippet={hero}
-          compact={false}
-          theme={callbacks.theme}
-          isFavorite={callbacks.isFavorite(hero.id)}
-          onDelete={callbacks.onDelete}
-          onEdit={callbacks.onEdit}
-          onToggleFavorite={callbacks.onToggleFavorite}
-          onFilterLanguage={callbacks.onFilterLanguage}
-          prefetch={callbacks.prefetch}
-          {...getSnippetRevealProps(0)}
-        />
-      )}
+      {hero && <SnippetCard snippet={hero} compact={false} {...getSnippetRevealProps(0)} />}
 
       {rest.length > 0 && (
         <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 md:gap-10 xl:grid-cols-3">
@@ -185,13 +122,6 @@ const SpotlightGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
               key={snippet.id}
               snippet={snippet}
               compact
-              theme={callbacks.theme}
-              isFavorite={callbacks.isFavorite(snippet.id)}
-              onDelete={callbacks.onDelete}
-              onEdit={callbacks.onEdit}
-              onToggleFavorite={callbacks.onToggleFavorite}
-              onFilterLanguage={callbacks.onFilterLanguage}
-              prefetch={callbacks.prefetch}
               {...getSnippetRevealProps(index + 1)}
             />
           ))}
@@ -201,7 +131,7 @@ const SpotlightGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
   );
 };
 
-const AutoSizeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
+const AutoSizeGrid = ({ snippets }: LayoutProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -287,13 +217,6 @@ const AutoSizeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
             key={snippet.id}
             snippet={snippet}
             compact={span === 1}
-            theme={callbacks.theme}
-            isFavorite={callbacks.isFavorite(snippet.id)}
-            onDelete={callbacks.onDelete}
-            onEdit={callbacks.onEdit}
-            onToggleFavorite={callbacks.onToggleFavorite}
-            onFilterLanguage={callbacks.onFilterLanguage}
-            prefetch={callbacks.prefetch}
             wrapperRef={(element) => {
               itemRefs.current[index] = element;
             }}
@@ -320,26 +243,33 @@ const AutoSizeGrid = ({ snippets, ...callbacks }: SharedLayoutProps) => {
   );
 };
 
-type Props = SharedLayoutProps & {
-  layout: SnippetLayout;
-};
-
-const SnippetLayouts = ({ layout, ...props }: Props) => {
+const renderLayout = (layout: SnippetLayout, snippets: SnippetRecord[]) => {
   switch (layout) {
     case 'auto':
-      return <AutoSizeGrid {...props} />;
+      return <AutoSizeGrid snippets={snippets} />;
     case 'spotlight':
-      return <SpotlightGrid {...props} />;
+      return <SpotlightGrid snippets={snippets} />;
     case 'cascade':
-      return <CascadeGrid {...props} />;
+      return <CascadeGrid snippets={snippets} />;
     case 'masonry':
-      return <MasonryGrid {...props} />;
+      return <MasonryGrid snippets={snippets} />;
     case 'stream':
     case 'grid':
-      return <StandardLayout {...props} layout={layout} />;
+      return <StandardLayout snippets={snippets} layout={layout} />;
     default:
       return null;
   }
 };
+
+type Props = LayoutProps & {
+  layout: SnippetLayout;
+  actions: CardActions;
+};
+
+const SnippetLayouts = ({ snippets, layout, actions }: Props) => (
+  <CardContext.Provider value={actions}>
+    {renderLayout(layout, snippets)}
+  </CardContext.Provider>
+);
 
 export default SnippetLayouts;

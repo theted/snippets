@@ -17,12 +17,7 @@ vi.mock('gsap', () => ({
   },
 }));
 
-vi.mock('../utils/api', () => ({
-  get: vi.fn(),
-  post: vi.fn(),
-  update: vi.fn(),
-  remove: vi.fn(),
-}));
+vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
 const mockSnippets = [
   { id: 1, title: 'JS snippet', content: 'const x = 1;', language: 'javascript' },

@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createPersistentQueryClient, clearPersistedCache } from './queryPersist';
 
-const CACHE_KEY = 'snippets-rq-v1';
+const CACHE_KEY = 'snippets-rq-v2';
 
 beforeEach(() => {
   localStorage.clear();
@@ -127,6 +127,17 @@ test('only serialises snippets keys — other keys in the same client are exclud
   expect(state.queries[0].queryKey[0]).toBe('snippets');
 });
 
+test('does not save searches: each one is a list of its own', async () => {
+  const client = createPersistentQueryClient();
+
+  await client.fetchQuery({
+    queryKey: ['snippets', 'list', { q: 'timer' }],
+    queryFn: () => Promise.resolve([{ id: 1 }]),
+  });
+
+  expect(localStorage.getItem(CACHE_KEY)).toBeNull();
+});
+
 test('a query that was still loading when another one was saved loads again on the next visit', async () => {
   const client = createPersistentQueryClient();
   void client.fetchQuery({ queryKey: ['snippets', 'detail', 7], queryFn: () => new Promise(() => {}) });
@@ -140,4 +151,10 @@ test('a query that was still loading when another one was saved loads again on t
   const nextVisit = createPersistentQueryClient();
   expect(nextVisit.getQueryData(['snippets', 'detail', 7])).toBeUndefined();
   expect(nextVisit.getQueryData(['snippets', 'list', {}])).toEqual([{ id: 1 }]);
+});
+
+test('drops what an older version saved', () => {
+  localStorage.setItem('snippets-rq-v1', '{}');
+  createPersistentQueryClient();
+  expect(localStorage.getItem('snippets-rq-v1')).toBeNull();
 });

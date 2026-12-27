@@ -20,6 +20,7 @@ import HomePage from './components/HomePage';
 import { AuthProvider } from './contexts/authContext';
 import { ThemeContext } from './contexts/themeContext';
 import { ENVIRONMENT } from './config';
+import useScrollMemory from './hooks/useScrollMemory';
 import useVisitCounter from './hooks/useVisitCounter';
 import { createPersistentQueryClient } from './utils/queryPersist';
 import {
@@ -38,10 +39,6 @@ let appHasNavigated = false;
 const SnippetPageRoute = () => {
   const { id } = useParams<{ id: string }>();
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [id]);
-
   return <SnippetPage key={id} />;
 };
 
@@ -54,6 +51,7 @@ const App = () => {
   const navigate = useNavigate();
   const navType = useNavigationType();
   useVisitCounter();
+  useScrollMemory();
 
   useEffect(() => {
     appHasNavigated = true;

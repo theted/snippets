@@ -2,8 +2,8 @@
  * localStorage persistence for the React Query snippet cache.
  *
  * How it works:
- *  1. On every successful snippet query, the whole 'snippets' slice of the
- *     cache is dehydrated (serialised) and saved to localStorage.
+ *  1. On every successful snippet query, the 'snippets' slice of the cache
+ *     (all but searches) is dehydrated (serialised) and saved to localStorage.
  *  2. On startup, any saved snapshot that is younger than MAX_AGE is
  *     rehydrated into the QueryClient before the first render — so lists
  *     and detail pages paint immediately without a loading flash.
@@ -21,14 +21,21 @@ import {
   type DehydratedState,
 } from '@tanstack/react-query';
 
-const CACHE_KEY  = 'snippets-rq-v1';
+// v2: lists are stored page by page.
+const CACHE_KEY  = 'snippets-rq-v2';
+const OLD_CACHE_KEYS = ['snippets-rq-v1'];
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 h — discard anything older
 
 type StoredEntry = { state: DehydratedState; savedAt: number };
 
+const isSnippetQuery = ({ queryKey }: Query) => Array.isArray(queryKey) && queryKey[0] === 'snippets';
+
+/** Every search is a list of its own: keeping them all would only fill the storage up. */
+const isSearch = ({ queryKey }: Query) => queryKey.some((part) => Boolean((part as { q?: string } | null)?.q));
+
 // A query still loading has a promise, which JSON turns into an empty object that would pass for its data.
-const isWorthKeeping = ({ queryKey, state }: Query) =>
-  Array.isArray(queryKey) && queryKey[0] === 'snippets' && state.status === 'success';
+const isWorthKeeping = (query: Query) =>
+  isSnippetQuery(query) && query.state.status === 'success' && !isSearch(query);
 
 const saveToStorage = (client: QueryClient): void => {
   try {
@@ -67,8 +74,7 @@ export const createPersistentQueryClient = (): QueryClient => {
   const queryCache = new QueryCache({
     onSuccess(_data, query) {
       if (!ref.client) return;
-      if (!Array.isArray(query.queryKey) || query.queryKey[0] !== 'snippets') return;
-      saveToStorage(ref.client);
+      if (isSnippetQuery(query as Query) && !isSearch(query as Query)) saveToStorage(ref.client);
     },
   });
 
@@ -82,6 +88,8 @@ export const createPersistentQueryClient = (): QueryClient => {
       },
     },
   });
+
+  OLD_CACHE_KEYS.forEach((key) => localStorage.removeItem(key));
 
   // Hydrate immediately — data is available before the first render
   const cached = loadFromStorage();

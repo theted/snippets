@@ -5,6 +5,7 @@ import { ThemeContext } from '../contexts/themeContext';
 import { useSnippet, useSnippetNeighbors } from '../hooks/react-query';
 import type { SnippetFormValues, SnippetId } from '../types';
 import { useFavorites } from '../hooks/useFavorites';
+import { listUrl } from '../utils/listUrl';
 import Snippet from '../components/Snippet';
 import SnippetForm from '../components/SnippetForm';
 import Modal from '../components/Modal';
@@ -37,7 +38,7 @@ const SnippetPage = () => {
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
 
   const { data: snippet, isPending, error } = useSnippet(snippetId);
-  const { prevId, nextId, prefetchIds } = useSnippetNeighbors(snippetId);
+  const { prevId, nextId } = useSnippetNeighbors(snippetId);
   const {
     contentRef,
     enterClass,
@@ -49,8 +50,6 @@ const SnippetPage = () => {
     isEditing,
     prevId,
     nextId,
-    prefetchIds,
-    queryClient,
     navigate,
     startTransition,
   });
@@ -87,7 +86,7 @@ const SnippetPage = () => {
   }, [snippet]);
 
   const handleFilterLanguage = (language: string) => {
-    navigate(`/language/${language}`);
+    navigate(listUrl({ language }));
   };
 
   const handleSubmit = (formValues: SnippetFormValues) => {
@@ -134,6 +133,7 @@ const SnippetPage = () => {
                 content={snippet.content}
                 description={snippet.description}
                 language={snippet.language}
+                tags={snippet.tags}
                 userId={snippet.userId}
                 onDelete={() => deleteSnippet()}
                 onEdit={() => setIsEditing(true)}

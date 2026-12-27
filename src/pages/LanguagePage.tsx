@@ -13,8 +13,6 @@ const LanguagePage = ({ searchbarRef }: Props) => {
   const displayName = getLanguageLabel(language);
   const ownRef = useRef<FinderHandle>(null);
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
-
   useEffect(() => {
     document.title = `${displayName} — Snippets`;
     return () => { document.title = 'Snippets'; };
