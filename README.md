@@ -8,7 +8,7 @@ A lightweight web app for storing and browsing code snippets, built with React 1
 
 ## Requirements
 
-- [Node.js](https://nodejs.org/) ≥ 20.19 (use [nvm](https://github.com/nvm-sh/nvm): `nvm use`)
+- [Node.js](https://nodejs.org/) ≥ 22 (use [nvm](https://github.com/nvm-sh/nvm): `nvm use`)
 - npm ≥ 10
 
 ---
