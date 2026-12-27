@@ -6,6 +6,7 @@
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { createDrizzleDb } from './db';
+import { AccountConflictError } from './authStore';
 import { createPostgresAuthStore } from './postgresAuthStore';
 import { createPostgresPool } from './postgresPool';
 
@@ -31,6 +32,6 @@ describe.skipIf(!url)('Google sign-in against Postgres', () => {
 
   it('keeps one Google account per user', async () => {
     await store.upsertGoogleUser(identity('sub-b', 'b'));
-    await expect(store.upsertGoogleUser(identity('sub-c', 'b'))).rejects.toThrow(/different Google account/);
+    await expect(store.upsertGoogleUser(identity('sub-c', 'b'))).rejects.toThrow(AccountConflictError);
   });
 });

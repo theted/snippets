@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { AuthUser, UserId } from '../../src/types';
 import { DrizzleDb } from './db';
 import { UserRow, userIdentities, users } from './schema';
-import { AuthStore, GoogleUserIdentity } from './authStore';
+import { AccountConflictError, AuthStore, GoogleUserIdentity } from './authStore';
 
 const mapUserRow = (row: UserRow): AuthUser => {
   return {
@@ -68,7 +68,7 @@ export const createPostgresAuthStore = (db: DrizzleDb): AuthStore => {
           .limit(1);
 
         if (claimed) {
-          throw new Error('This email address belongs to a different Google account.');
+          throw new AccountConflictError();
         }
 
         await tx.insert(userIdentities).values({

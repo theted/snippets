@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppConfig } from '../config';
 import { GoogleAuthService } from '../auth/google';
+import { AccountConflictError } from '../database/authStore';
 import { clearAuthSessionCookie, getSessionUser, setAuthSessionCookie } from '../auth/session';
 
 const googleCredentialSchema = z.object({
@@ -52,10 +53,15 @@ export const registerAuthRoutes = async (
         authEnabled: true,
         user,
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof AccountConflictError) {
+        // No address in the log. The answer is the same as for any other failure.
+        request.log.warn('Google sign-in refused: the account does not match the one on record for its address.');
+      }
+
       reply.status(401);
       return {
-        errors: ['Google sign-in could not be verified.'],
+        errors: ['Google sign-in did not work. Try again, or contact the site owner if it keeps failing.'],
       };
     }
   });
