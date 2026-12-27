@@ -126,3 +126,18 @@ test('only serialises snippets keys — other keys in the same client are exclud
   expect(state.queries).toHaveLength(1);
   expect(state.queries[0].queryKey[0]).toBe('snippets');
 });
+
+test('a query that was still loading when another one was saved loads again on the next visit', async () => {
+  const client = createPersistentQueryClient();
+  void client.fetchQuery({ queryKey: ['snippets', 'detail', 7], queryFn: () => new Promise(() => {}) });
+
+  await client.fetchQuery({
+    queryKey: ['snippets', 'list', {}],
+    queryFn: () => Promise.resolve([{ id: 1 }]),
+  });
+  await Promise.resolve();
+
+  const nextVisit = createPersistentQueryClient();
+  expect(nextVisit.getQueryData(['snippets', 'detail', 7])).toBeUndefined();
+  expect(nextVisit.getQueryData(['snippets', 'list', {}])).toEqual([{ id: 1 }]);
+});

@@ -17,6 +17,7 @@ import {
   QueryCache,
   dehydrate,
   hydrate,
+  type Query,
   type DehydratedState,
 } from '@tanstack/react-query';
 
@@ -25,12 +26,13 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 h — discard anything older
 
 type StoredEntry = { state: DehydratedState; savedAt: number };
 
+// A query still loading has a promise, which JSON turns into an empty object that would pass for its data.
+const isWorthKeeping = ({ queryKey, state }: Query) =>
+  Array.isArray(queryKey) && queryKey[0] === 'snippets' && state.status === 'success';
+
 const saveToStorage = (client: QueryClient): void => {
   try {
-    const state = dehydrate(client, {
-      shouldDehydrateQuery: (q) =>
-        Array.isArray(q.queryKey) && q.queryKey[0] === 'snippets',
-    });
+    const state = dehydrate(client, { shouldDehydrateQuery: isWorthKeeping });
     const entry: StoredEntry = { state, savedAt: Date.now() };
     localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
   } catch {
