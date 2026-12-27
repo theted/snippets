@@ -1,4 +1,5 @@
 module.exports = {
+  ignorePatterns: ['dist', 'server-dist'],
   env: {
     browser: true,
     es2022: true,
