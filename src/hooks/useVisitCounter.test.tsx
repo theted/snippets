@@ -27,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('counts every route, sending the referrer only with the first', () => {
+test('counts every route under its own number, sending the referrer only with the first', () => {
   render(
     <MemoryRouter initialEntries={['/']}>
       <Probe />
@@ -36,9 +36,11 @@ test('counts every route, sending the referrer only with the first', () => {
 
   act(() => navigate('/docs'));
   act(() => navigate('/docs?tab=keys'));
+  act(() => navigate('/'));
 
   expect(requested).toEqual([
-    `https://visits.sundbergsolutions.se/v.gif?s=snippets&r=${encodeURIComponent(document.referrer)}`,
-    'https://visits.sundbergsolutions.se/v.gif?s=snippets',
+    `https://visits.sundbergsolutions.se/v.gif?s=snippets&r=${encodeURIComponent(document.referrer)}&n=1`,
+    'https://visits.sundbergsolutions.se/v.gif?s=snippets&n=2',
+    'https://visits.sundbergsolutions.se/v.gif?s=snippets&n=3',
   ]);
 });

@@ -56,10 +56,11 @@ const sections: Section[] = [
     body: (
       <>
         Each page you open sends one request to our visit counter at visits.sundbergsolutions.se.
-        It keeps daily totals only: page views, how many different visitors came that day, and the
-        domain of the site that linked you here. The counter sets no cookie and keeps no IP
-        address. To tell visitors apart within a day it uses a one-way code made from your IP
-        address and browser type, which changes every day and is deleted once the day is over.
+        It keeps daily totals: page views, how many different visitors came that day, and the domain
+        of the site that linked you here. The counter sets no cookie and keeps no IP address. To
+        count each visitor once, it also keeps a one-way code made from your IP address and browser
+        type, with the days you came. The code stays the same between visits, is different on each
+        of our sites, and is deleted after a year.
       </>
     ),
   },
