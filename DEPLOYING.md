@@ -273,6 +273,16 @@ POSTGRES_SSL=true \
 
 ---
 
+## Security headers
+
+`nginx.conf` (the app container) sends the security headers, among them a
+Content-Security-Policy that lists every other site the page may load from. Add
+new ones there: a script, image or request from anywhere else is blocked, and the
+browser console says which rule did it. `Strict-Transport-Security` comes from the
+host nginx, see `deploy/nginx-site.conf.example`.
+
+---
+
 ## Applying migrations manually
 
 The migration script is idempotent — every SQL file uses `IF NOT EXISTS` or

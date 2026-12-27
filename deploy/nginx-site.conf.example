@@ -20,6 +20,11 @@ server {
     ssl_certificate     /etc/letsencrypt/live/snippets.yourdomain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/snippets.yourdomain.com/privkey.pem;
 
+    # Browsers that have been here once never try plain HTTP again. The other security
+    # headers come from the app container (nginx.conf). Only turn this on when HTTPS is
+    # there to stay: a browser remembers it for the whole time, here half a year.
+    add_header Strict-Transport-Security "max-age=15768000" always;
+
     location / {
         proxy_pass         http://127.0.0.1:5566;
         proxy_http_version 1.1;
