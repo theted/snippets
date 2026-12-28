@@ -33,11 +33,7 @@ const StatsLanguageBreakdown = ({ languages, className = '' }: Props) => {
           No language data is available yet.
         </p>
       ) : (
-        <GlassPanel
-          padding="none"
-          intensity="subtle"
-          className="rounded-[1.8rem] p-4 md:p-5"
-        >
+        <GlassPanel radius="panel" padding={0.5} intensity="subtle">
           <div className="relative z-10 flex flex-col">
             {languages.map((language, index) => {
               const relativeUsage = getRelativeUsagePercentage(language.totalBytes, maxBytes);

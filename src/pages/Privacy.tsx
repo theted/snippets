@@ -120,10 +120,11 @@ const Privacy: React.FC = () => {
         </GlassButton>
 
         <GlassPanel
-          padding="none"
+          radius="sheet"
+          padding={1.2}
           intensity="strong"
           glow
-          className="rounded-[2.4rem] snippet-detail-enter p-8 md:p-10 lg:p-12"
+          className="snippet-detail-enter mt-6"
         >
           <div className="relative z-10">
             <Kicker className="text-[0.7rem] tracking-[0.38em]">Last updated {LAST_UPDATED}</Kicker>

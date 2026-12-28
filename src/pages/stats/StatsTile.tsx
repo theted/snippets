@@ -10,9 +10,10 @@ type Props = {
 
 const StatsTile = ({ kicker, value, label }: Props) => (
   <GlassPanel
-    padding="none"
+    radius="panel"
+    padding={0.8}
     intensity="subtle"
-    className="rounded-[1.8rem] h-full p-6 md:p-8"
+    className="h-full"
   >
     <div className="relative z-10 flex flex-col gap-2">
       <Kicker className="tracking-[0.28em]">{kicker}</Kicker>

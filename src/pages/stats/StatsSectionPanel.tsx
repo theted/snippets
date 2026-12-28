@@ -16,10 +16,10 @@ const StatsSectionPanel = ({
   className = '',
 }: Props) => (
   <GlassPanel
-    padding="none"
+    radius="sheet"
     intensity="strong"
     glow
-    className={['rounded-[2.4rem] p-8 md:p-10', className].filter(Boolean).join(' ')}
+    className={className}
   >
     <div className="relative z-10">
       <Kicker>{title}</Kicker>

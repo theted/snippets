@@ -36,9 +36,10 @@ const SignedInMenu = ({ user, onSignOut }: SignedInMenuProps) => {
 
       {isOpen && (
         <GlassPanel
-          padding="none"
+          radius="panel"
+          padding="sm"
           intensity="strong"
-          className="rounded-[1.4rem] absolute right-0 top-full z-50 mt-2 w-72 p-5"
+          className="absolute right-0 top-full z-50 mt-2 w-72"
         >
           <div className="relative z-10">
             <div className="flex items-center gap-3">
@@ -67,7 +68,7 @@ const AccountMenu = () => {
   if (!GOOGLE_AUTH_ENABLED || googleClientId.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="ml-auto flex flex-col items-end gap-2">
       {user
         ? <SignedInMenu user={user} onSignOut={signOut} />
         : authEnabled && <GoogleSignInButton />}

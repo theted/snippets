@@ -20,9 +20,10 @@ const layoutIcons: Record<SnippetLayout, IconName> = {
 const SnippetLayoutToggle = ({ layout, onChange }: Props) => (
   <div className="layout-toggle">
     <GlassPanel
+      radius="card"
       padding="none"
       intensity="subtle"
-      className="rounded-[1rem] inline-flex items-center gap-1 p-1"
+      className="inline-flex items-center gap-1 p-1"
     >
       {LAYOUT_OPTIONS.map((option) => (
         <GlassButton
