@@ -43,7 +43,8 @@ const GoogleSignInButton = () => {
     };
   }, [clearError, googleClientId, signInWithGoogleCredential]);
 
-  return <div ref={mountRef} className="min-h-8" />;
+  // Google's button is a light page in a frame. In a dark scheme browsers paint such a frame white.
+  return <div ref={mountRef} className="min-h-8 [color-scheme:light]" />;
 };
 
 export default GoogleSignInButton;
