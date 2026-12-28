@@ -22,9 +22,10 @@ const SnippetPageToolbar = ({
   onNavigateNext,
 }: Props) => (
   <GlassPanel
+    radius="panel"
     padding="none"
     intensity="subtle"
-    className="rounded-[1.6rem] sticky top-4 z-10 flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3"
+    className="sticky top-4 z-10 flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3"
   >
     <div className="relative z-10 flex items-center gap-2">
       <GlassButton size="sm" className="whitespace-nowrap" onClick={onBack}>

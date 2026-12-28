@@ -184,10 +184,10 @@ const Stats = () => {
         <div className="mt-12 flex flex-col gap-6 md:mt-16">
           {isPending ? (
             <GlassPanel
-              padding="none"
+              radius="sheet"
               intensity="strong"
               glow
-              className="rounded-[2.4rem] flex min-h-[30vh] items-center justify-center p-8 md:p-12"
+              className="flex min-h-[30vh] items-center justify-center"
             >
               <div className="relative z-10">
                 <SpinFigure />
@@ -195,10 +195,10 @@ const Stats = () => {
             </GlassPanel>
           ) : isError ? (
             <GlassPanel
-              padding="none"
+              radius="sheet"
               intensity="strong"
               glow
-              className="rounded-[2.4rem] flex min-h-[30vh] flex-col items-center justify-center gap-4 p-8 text-center md:p-12"
+              className="flex min-h-[30vh] flex-col items-center justify-center gap-4 text-center"
             >
               <div className="relative z-10 flex flex-col items-center gap-4">
                 <Icon name="close" className="text-3xl text-[var(--color-text-subtle)]" />

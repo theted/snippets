@@ -57,7 +57,7 @@ const ShortcutRow: React.FC<ShortcutProps> = ({ chord, description, detail }) =>
 const Section: React.FC<React.PropsWithChildren<{ label: string }>> = ({ label, children }) => (
   <div className="mt-10 first:mt-0">
     <Kicker className="mb-1 text-[0.65rem] tracking-[0.36em]">{label}</Kicker>
-    <GlassPanel padding="none" intensity="subtle" className="rounded-[1.7rem] px-6">
+    <GlassPanel radius="panel" padding="none" intensity="subtle" className="px-6">
       <div className="relative z-10">{children}</div>
     </GlassPanel>
   </div>
@@ -66,7 +66,7 @@ const Section: React.FC<React.PropsWithChildren<{ label: string }>> = ({ label, 
 // ── Tip card ──────────────────────────────────────────────────────────────────
 
 const Tip: React.FC<{ title: string; body: string }> = ({ title, body }) => (
-  <GlassPanel padding="none" intensity="subtle" className="rounded-[1.4rem] p-5">
+  <GlassPanel radius="panel" padding="sm" intensity="subtle">
     <div className="relative z-10">
       <Kicker className="text-[0.7rem] tracking-[0.28em]">{title}</Kicker>
       <p className="mt-2 text-sm leading-7 text-[var(--color-text-muted)]">{body}</p>
@@ -94,10 +94,11 @@ const Docs: React.FC = () => {
         </GlassButton>
 
         <GlassPanel
-          padding="none"
+          radius="sheet"
+          padding={1.2}
           intensity="strong"
           glow
-          className="rounded-[2.4rem] snippet-detail-enter p-8 md:p-10 lg:p-12"
+          className="snippet-detail-enter mt-6"
         >
         <div className="relative z-10">
           {/* Header */}

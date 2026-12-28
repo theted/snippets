@@ -2,6 +2,13 @@
 @import 'glass-design-system/styles';
 @import "tailwindcss";
 
+/* The look, in the design system's own knobs. The corners of its panes, buttons
+   and fields all follow this number, so a pane asks for a named radius (sheet,
+   panel, card) instead of one of its own. */
+:root {
+  --glass-roundness: 1.25;
+}
+
 *,
 *::before,
 *::after {
