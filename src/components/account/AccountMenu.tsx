@@ -67,7 +67,7 @@ const AccountMenu = () => {
   if (!GOOGLE_AUTH_ENABLED || googleClientId.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="ml-auto flex flex-col items-end gap-2">
       {user
         ? <SignedInMenu user={user} onSignOut={signOut} />
         : authEnabled && <GoogleSignInButton />}
