@@ -77,7 +77,7 @@ export const buildApp = async () => {
     }
 
     if (error instanceof TagsUnavailableError) {
-      app.log.error('A snippet with tags was refused: apply db/migrations/007_create_snippet_tags.sql.');
+      app.log.error('A snippet with tags was refused: the database is behind, run npm run api:migrate.');
       reply.status(503).send({ errors: [error.message] });
       return;
     }

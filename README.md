@@ -119,10 +119,10 @@ optional:
 within a `language` and `tag`s.
 
 The database is initialised from the SQL files in `db/migrations/` on first
-boot. For existing databases, apply migrations explicitly:
+boot. After pulling new ones:
 
 ```bash
-./scripts/apply-migrations.sh
+npm run api:migrate
 ```
 
 To tear it down:
@@ -239,29 +239,14 @@ docker run -p 5566:80 snippets
 
 ## Postgres migrations
 
-Database migrations are applied in CI via `.github/workflows/deploy.yml`.
-
-Required GitHub secrets:
-
-| Secret | Description |
-|---|---|
-| `RDS_HOST` | RDS endpoint hostname |
-| `RDS_PORT` | Port (default 5432) |
-| `RDS_DB` | Database name |
-| `RDS_USER` | Database user |
-| `RDS_PASSWORD` | Database password |
-
-To run migrations locally (requires `psql`):
+Every deploy applies the new files in `db/migrations/` before the new version starts, and stops if
+one fails: see [Migrations](./DEPLOYING.md#migrations). To do the same locally:
 
 ```bash
-./scripts/apply-migrations.sh
+npm run api:migrate
 ```
 
-The script accepts either:
-
-- `DATABASE_URL`
-- `POSTGRES_*`
-- `RDS_*`
+It uses the API's own settings: `DATABASE_URL`, or `POSTGRES_*`.
 
 ---
 

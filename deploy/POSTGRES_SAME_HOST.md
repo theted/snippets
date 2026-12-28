@@ -125,25 +125,13 @@ connect to that container over the shared network.
 
 ## 4. Apply migrations
 
-The app does not auto-run SQL migrations in production. Run them explicitly.
-
-From the EC2 host:
+Every deploy from GitHub Actions does this by itself, also the first one. To do it by hand on the EC2
+host:
 
 ```bash
 cd ~/snippets
-export POSTGRES_HOST=shared-postgres
-export POSTGRES_PORT=5432
-export POSTGRES_DB=snippets
-export POSTGRES_USER=snippets
-export POSTGRES_PASSWORD=change-me
-./scripts/apply-migrations.sh
-```
-
-If `psql` is not installed on the host, install the client:
-
-```bash
-sudo apt update
-sudo apt install -y postgresql-client
+docker compose -f docker-compose.prod.yml -f docker-compose.prod.external-postgres.yml \
+  run --rm --no-deps api npm run api:migrate
 ```
 
 ---
