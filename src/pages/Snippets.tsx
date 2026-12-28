@@ -1,7 +1,7 @@
 import {
   useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
 } from 'react';
-import { useNavigate, useNavigationType } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { GlassButton, GlassPanel } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
@@ -59,6 +59,7 @@ const useIsMobile = () => {
 
 const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const navigationType = useNavigationType();
   const queryClient = useQueryClient();
   const { theme } = useContext(ThemeContext);
@@ -105,18 +106,18 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   }, [snippets.length]);
 
   // Another filter is another list: show it from the top, unless Back is restoring a position.
-  const filterId = `${tags.join()} ${query}`;
-  const lastFilterId = useRef(filterId);
+  // The address tells, as the navigation type goes with it: the text is a step ahead of both.
+  const lastSearch = useRef(search);
   useEffect(() => {
-    if (lastFilterId.current === filterId) return;
-    lastFilterId.current = filterId;
+    if (lastSearch.current === search) return;
+    lastSearch.current = search;
     if (navigationType === 'POP') return;
 
     const top = sectionRef.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) window.scrollBy({ top, behavior: 'instant' });
     // The tag that was pressed is gone from where it was: carry on from the results.
     if (document.activeElement === document.body) countRef.current?.focus({ preventScroll: true });
-  }, [filterId, navigationType]);
+  }, [search, navigationType]);
 
   const prefetch = useCallback((id: SnippetId) => {
     queryClient.prefetchQuery({

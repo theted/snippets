@@ -186,3 +186,17 @@ test('an archive without tags has no place for them', async () => {
   expect(screen.queryByRole('navigation', { name: 'Tags' })).not.toBeInTheDocument();
   archive.forEach((snippet, index) => { snippet.tags = tags[index]; });
 });
+
+test('typing from far down the list shows the results from the top, from the first letter', async () => {
+  const user = userEvent.setup();
+  open('/');
+  await screen.findByText(`${PAGE_SIZE} of 60 shown`);
+  const list = screen.getByRole('region', { name: 'Snippets' });
+  vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -4_000, 800, 9_000));
+  const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+
+  await user.type(screen.getByRole('searchbox'), 's');
+
+  await waitFor(() => expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: -4_000 })));
+  scrollBy.mockRestore();
+});
