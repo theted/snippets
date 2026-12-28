@@ -74,8 +74,17 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          # Includes up to 45 minutes of waiting for another repo's deploy; the default is 10m
+          command_timeout: 60m
           script: |
             set -euo pipefail
+            # One build at a time on the whole box. A concurrency group can't span repos, and on
+            # 2026-12-27 builds from three repos at once ran it out of memory. Every repo that deploys
+            # there uses this same lock file. The kernel frees it once the last process of this deploy
+            # has ended, also after a crash, so it can't be left locked.
+            exec 9>/run/lock/box-deploy.lock
+            flock -n 9 || { echo "Another deploy is building on the box. Waiting for it."; flock -w 2700 9; } ||
+              { echo "The box was still busy after 45 minutes. Run this deploy again."; exit 1; }
             cd ~/snippets
             git pull origin main
             # Include the external-postgres overlay so the API container joins
