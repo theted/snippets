@@ -88,6 +88,9 @@
 }
 
 .code-block {
+  /* Every line as wide as the longest: a line number sticks only as far as its line goes. */
+  width: max-content;
+  min-width: 100%;
   margin: 0;
   padding: 0.75rem 0;
   font-family: var(--font-code);
@@ -108,8 +111,6 @@ div.code-block { padding: 0.75rem 0 !important; overflow: visible !important; }
 
 .code-line {
   display: flex;
-  width: max-content;
-  min-width: 100%;
   white-space: pre;
 }
 
@@ -140,7 +141,7 @@ div.code-block { padding: 0.75rem 0 !important; overflow: visible !important; }
 /* Keeps the sticky gutter opaque on whatever ground the syntax theme picked. */
 .code-block .code-line { background: inherit; }
 
-.code-block--wrap .code-line { width: auto; }
+.code-block--wrap { width: auto; }
 .code-block--wrap .code-line__text,
 .code-block--wrap code { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 
