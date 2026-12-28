@@ -55,18 +55,16 @@ export const findRanges = (element: Element, words: string[]): Range[] => {
   });
 };
 
-/** Scrolls a code block, and only that, to its first match when that is out of sight. */
+/**
+ * Scrolls a code block, and only that, down to its first match when that is out of sight.
+ * Not sideways: the starts of the lines say more than a match that is a little further on.
+ */
 const revealHit = (scroller: Element, range: Range) => {
   const view = scroller.getBoundingClientRect();
   const hit = range.getBoundingClientRect();
   const top = hit.top - view.top + scroller.scrollTop;
-  const left = hit.left - view.left + scroller.scrollLeft;
 
-  scroller.scrollTo({
-    top: top + hit.height > view.height * 0.8 ? top - view.height / 3 : 0,
-    left: left + hit.width > view.width ? left - view.width / 2 : 0,
-    behavior: 'instant',
-  });
+  if (top + hit.height > view.height * 0.8) scroller.scrollTo({ top: top - view.height / 3, behavior: 'instant' });
 };
 
 /** Marks the searched words in some elements, such as the lines of a code block. */
@@ -103,7 +101,7 @@ const useSearchHits = (getElements: () => Iterable<Element> | undefined) => {
     if (!scroller || !hit) return undefined;
 
     revealHit(scroller, findRanges(hit, words)[0]);
-    return () => scroller.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    return () => scroller.scrollTo({ top: 0, behavior: 'instant' });
   }, [words]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
