@@ -239,7 +239,7 @@ docker run -p 5566:80 snippets
 
 ## Postgres migrations
 
-Database migrations are applied in CI via `.github/workflows/deploy-aws.yml`.
+Database migrations are applied in CI via `.github/workflows/deploy.yml`.
 
 Required GitHub secrets:
 
