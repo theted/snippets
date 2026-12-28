@@ -50,12 +50,10 @@ Before the first deploy, confirm each item below.
 ### GitHub repository
 - [ ] All required GitHub Secrets are set (see table below)
 - [ ] `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY` are set for the deploy job
-- [ ] `RDS_*` secrets are set if using a database backend (migrate job)
 - [ ] Main branch protection allows the Actions bot to push (if branch protection is on)
 
 ### Database (if using database backend)
 - [ ] Postgres container or RDS instance is running
-- [ ] Migrations have been applied at least once (`scripts/apply-migrations.sh`)
 - [ ] The API can reach Postgres (same Docker network or correct `POSTGRES_HOST`)
 
 ---
@@ -152,39 +150,18 @@ Add these under **Settings → Secrets and variables → Actions**.
 | `EC2_USER` | SSH username (`ubuntu` for Ubuntu AMIs, `ec2-user` for Amazon Linux) |
 | `EC2_SSH_KEY` | PEM-formatted private key — the matching public key must be in `~/.ssh/authorized_keys` on the instance |
 
-### Migrate job (required for database backend)
-
-| Secret | Description |
-|---|---|
-| `RDS_HOST` | Postgres hostname reachable from GitHub Actions (public RDS endpoint, or omit to skip migrations) |
-| `RDS_PORT` | Postgres port (default `5432`) |
-| `RDS_DB` | Database name |
-| `RDS_USER` | Postgres user |
-| `RDS_PASSWORD` | Postgres password |
-
-> If `RDS_HOST` is not set, the migrate job logs a message and exits cleanly —
-> it does not block deployment. This lets teams using `json-server` mode deploy
-> without configuring database secrets.
-
 ---
 
 ## CI/CD flow
 
-Every push to `main` (and manual dispatches) runs three jobs in this order:
+Every push to `main` (and manual dispatches) runs two jobs in this order:
 
-```
-test ──┬── migrate ──┐
-       └─────────────┴── deploy
-```
+1. **test** — runs `npm test` (Vitest) against an empty Postgres. Blocks everything on failure.
+2. **deploy** — SSHs into the EC2 instance, pulls the latest code and builds the images. Then it
+   applies new migrations, and restarts the Docker Compose stack.
 
-1. **test** — runs `npm test` (Vitest). Blocks everything on failure.
-2. **migrate** — applies all SQL files in `db/migrations/` in alphabetical
-   order against the RDS target. Skipped when `RDS_HOST` secret is empty.
-   Runs **before** deploy so the schema is never behind the running code.
-3. **deploy** — SSHs into the EC2 instance, pulls the latest code, and
-   rebuilds + restarts the Docker Compose stack.
-
-Pull requests only run `test`; the migrate and deploy jobs are skipped.
+If a migration fails, the deploy fails and the previous version stays up. Pull requests only run
+`test`.
 
 ---
 
@@ -211,7 +188,7 @@ Both services use `restart: unless-stopped`.
 | `deploy/nginx-site.conf.example` | Template for the EC2-level nginx vhost (TLS termination) |
 | `deploy/POSTGRES_SAME_HOST.md` | Guide: running Postgres in Docker on the same EC2 host |
 | `deploy/GOOGLE_OAUTH.md` | Guide: enabling the Google sign-in preview |
-| `scripts/apply-migrations.sh` | Runs all SQL migrations — idempotent, safe to re-run |
+| `server/migrate.ts` | Applies new SQL migrations (`npm run api:migrate`). Every deploy runs it |
 | `.github/workflows/deploy.yml` | CI/CD pipeline |
 
 ---
@@ -234,18 +211,8 @@ docker network create shared-services
 # Start Postgres using the example compose file (or your own)
 docker compose -f deploy/docker-compose.shared-postgres.example.yml up -d
 
-# Apply migrations
-POSTGRES_HOST=shared-postgres \
-POSTGRES_DB=snippets \
-POSTGRES_USER=snippets \
-POSTGRES_PASSWORD=<secret> \
-./scripts/apply-migrations.sh
-
-# Start the app stack with the external-postgres overlay
-docker compose \
-  -f docker-compose.prod.yml \
-  -f docker-compose.prod.external-postgres.yml \
-  up -d --build
+# Then deploy from GitHub Actions: it creates the tables and starts the app stack with the
+# external-postgres overlay. To do it by hand, see "Updating the stack manually".
 ```
 
 ### Option B — AWS RDS
@@ -253,23 +220,7 @@ docker compose \
 Set `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and
 `POSTGRES_SSL=true` in `~/snippets/.env`. The API container connects directly.
 
-Migrations run from GitHub Actions (the `migrate` job), so the RDS instance
-must accept connections from GitHub Actions IP ranges. Configure the RDS
-security group accordingly, or restrict to specific ranges from
-[GitHub's published IP list](https://api.github.com/meta).
-
-Alternatively, apply migrations manually from the EC2 instance (which may
-already be in the same VPC):
-
-```bash
-cd ~/snippets
-POSTGRES_HOST=<rds-endpoint> \
-POSTGRES_DB=snippets \
-POSTGRES_USER=snippets \
-POSTGRES_PASSWORD=<secret> \
-POSTGRES_SSL=true \
-./scripts/apply-migrations.sh
-```
+Migrations run on the EC2 instance as part of the deploy, with the same settings as the API.
 
 ---
 
@@ -283,35 +234,27 @@ host nginx, see `deploy/nginx-site.conf.example`.
 
 ---
 
-## Applying migrations manually
+## Migrations
 
-The migration script is idempotent — every SQL file uses `IF NOT EXISTS` or
-equivalent guards. Re-running it against an already-migrated database is safe.
-Each file is applied as a whole or not at all, and the script stops at the first
-one that fails.
+Every deploy applies the files in `db/migrations/` that the database hasn't had, in order of their
+names, before the new version starts. The table `schema_migrations` remembers which ones it had.
+Each file is applied as a whole or not at all, and the first that fails ends the deploy with the
+previous version still up. Repair the file and push again.
 
-Tags need `007_create_snippet_tags.sql`. Until it has run, everything else works:
-the site shows no tags, and saving one gives an error that says so. The API
-notices the new table by itself, without a restart.
+When you write one:
+
+- The previous version is still answering while it runs. Add first, and remove a column or table in
+  a later deploy, once no running code uses it.
+- Never change a file that has been deployed. It won't run again; add a new one.
+- It runs in a transaction, so `CREATE INDEX CONCURRENTLY` won't work.
+- If a table is locked for more than 10 seconds, the migration gives up.
+
+To run it by hand on the EC2 instance:
 
 ```bash
-ssh $EC2_USER@$EC2_HOST
 cd ~/snippets
-
-# For same-host Docker Postgres:
-POSTGRES_HOST=shared-postgres \
-POSTGRES_DB=snippets \
-POSTGRES_USER=snippets \
-POSTGRES_PASSWORD=<secret> \
-./scripts/apply-migrations.sh
-
-# For RDS:
-POSTGRES_HOST=<rds-endpoint> \
-POSTGRES_SSL=true \
-POSTGRES_DB=snippets \
-POSTGRES_USER=snippets \
-POSTGRES_PASSWORD=<secret> \
-./scripts/apply-migrations.sh
+docker compose -f docker-compose.prod.yml -f docker-compose.prod.external-postgres.yml \
+  run --rm --no-deps api npm run api:migrate
 ```
 
 ---
@@ -325,6 +268,8 @@ git pull origin main
 docker compose -f docker-compose.prod.yml up -d --build
 docker image prune -f
 ```
+
+This applies no migrations: see [Migrations](#migrations).
 
 If using the external-Postgres overlay, include it in all compose commands:
 
@@ -372,11 +317,12 @@ Check `docker compose logs api`. Common causes:
 - The containers are not on the same Docker network (same-host setup) — verify
   with `docker network inspect shared-services`.
 
-### Migrations fail with "column already exists"
+### The deploy says that a migration failed
 
-The SQL files use `IF NOT EXISTS` guards. If you see this error, the guard is
-missing from a specific migration. Running `./scripts/apply-migrations.sh`
-again is safe — already-applied idempotent migrations will no-op.
+The line above it names the file and the reason. Nothing of that file was kept, files before it were
+applied, and the previous version is still up.
+
+"column already exists" means that somebody made the change by hand: add `IF NOT EXISTS` to the file.
 
 ### 502 Bad Gateway from EC2 nginx
 

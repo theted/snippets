@@ -6,9 +6,9 @@ import { snippetTags } from './schema';
 type Transaction = Parameters<Parameters<DrizzleDb['transaction']>[0]>[0];
 
 /**
- * Whether migration 007 has run. A deploy does not apply migrations when CI has no
- * database credentials, so this code can go live first: the archive then works as
- * before, without tags, and picks them up as soon as the table is there.
+ * Whether migration 007 has run. A deploy applies it before this code starts, but a
+ * local database may be behind: the archive then works as before, without tags, and
+ * picks them up as soon as the table is there.
  */
 export const createTagsCheck = (db: DrizzleDb) => {
   let exists = false;

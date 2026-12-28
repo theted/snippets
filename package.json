@@ -45,6 +45,7 @@
     "api": "node ./scripts/start-api.mjs",
     "api:json": "json-server --watch data/db.json --middlewares ./middleware.js --port 3200",
     "api:db": "tsx server/index.ts",
+    "api:migrate": "tsx server/migrate.ts",
     "start": "vite",
     "build": "vite build",
     "build:api": "tsc -p tsconfig.server.json",

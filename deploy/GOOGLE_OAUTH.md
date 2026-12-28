@@ -87,7 +87,7 @@ Notes:
 
 ```bash
 docker compose -f docker-compose.postgres.yml up -d
-./scripts/apply-migrations.sh
+npm run api:migrate
 SNIPPETS_API_BACKEND=database npm run dev-server
 npm start
 ```
@@ -97,11 +97,9 @@ npm start
 ## 4. Production on the EC2 host
 
 1. Put the variables from step 2 in `~/snippets/.env` on the host.
-2. Apply migrations, including `006_add_snippet_owner.sql`. The CI migrate job
-   is skipped when the `RDS_HOST` secret is unset, so run
-   `scripts/apply-migrations.sh` on the host in that case.
-3. Deploy (or rebuild both images) so the new `VITE_*` values are picked up.
-4. If the host nginx sets a `Content-Security-Policy`, allow
+2. Deploy, so the new `VITE_*` values are picked up. The deploy also adds the tables that sign-in
+   needs.
+3. If the host nginx sets a `Content-Security-Policy`, allow
    `https://accounts.google.com` for `script-src`, `frame-src` and
    `connect-src`. If it sets `Cross-Origin-Opener-Policy`, use
    `same-origin-allow-popups`.

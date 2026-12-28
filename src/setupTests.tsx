@@ -3,7 +3,12 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
 import React from 'react';
+
+// waitFor and findBy give up after a second by default. Parts of the page load when they are first
+// needed, and on a busy machine that alone can take longer.
+configure({ asyncUtilTimeout: 5000 });
 
 // react-syntax-highlighter pulls in the entire highlight.js bundle (~2 MB of
 // language grammars + themes). Replacing it with a lightweight stub cuts the
