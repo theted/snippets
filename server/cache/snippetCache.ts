@@ -1,10 +1,17 @@
-import { Snippet } from '../../src/types';
+import { Snippet, SnippetId } from '../../src/types';
 
-type CacheEntry = { snippets: Snippet[]; cachedAt: number };
+export type SnippetPage = {
+  snippets: Snippet[];
+  /** How many match in all, on every page together. */
+  total: number;
+  nextCursor: SnippetId | null;
+};
+
+type CacheEntry = { page: SnippetPage; cachedAt: number };
 
 const DEFAULT_KEY = '';
 
-/** TTL cache of unfiltered list results, keyed by every param that changes the result (sort/order). */
+/** TTL cache of unfiltered lists and first pages, keyed by every param that changes the result. */
 export class SnippetCache {
   private entries = new Map<string, CacheEntry>();
   private readonly ttlMs: number;
@@ -23,12 +30,12 @@ export class SnippetCache {
     return entry;
   }
 
-  get(key = DEFAULT_KEY): Snippet[] | null {
-    return this.live(key)?.snippets ?? null;
+  get(key = DEFAULT_KEY): SnippetPage | null {
+    return this.live(key)?.page ?? null;
   }
 
-  set(snippets: Snippet[], key = DEFAULT_KEY): void {
-    this.entries.set(key, { snippets, cachedAt: Date.now() });
+  set(page: SnippetPage, key = DEFAULT_KEY): void {
+    this.entries.set(key, { page, cachedAt: Date.now() });
   }
 
   invalidate(): void {
@@ -45,7 +52,7 @@ export class SnippetCache {
   }
 
   get count(): number {
-    return this.newest()?.snippets.length ?? 0;
+    return this.newest()?.page.snippets.length ?? 0;
   }
 
   get cachedAt(): number | null {

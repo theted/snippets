@@ -1,4 +1,6 @@
-import { bigint, bigserial, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import {
+  bigint, bigserial, index, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar,
+} from 'drizzle-orm/pg-core';
 
 export const snippets = pgTable('snippets', {
   id:          bigserial('id', { mode: 'number' }).primaryKey(),
@@ -9,6 +11,15 @@ export const snippets = pgTable('snippets', {
   userId:      bigint('user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   updatedAt:   timestamp('updated_at').defaultNow(),
 });
+
+/** Migration 007. It may not have run yet: see snippetTags.ts. */
+export const snippetTags = pgTable('snippet_tags', {
+  snippetId: bigint('snippet_id', { mode: 'number' }).notNull().references(() => snippets.id, { onDelete: 'cascade' }),
+  tag:       text('tag').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.snippetId, table.tag] }),
+  index('snippet_tags_tag_idx').on(table.tag),
+]);
 
 export const users = pgTable('users', {
   id:          bigserial('id', { mode: 'number' }).primaryKey(),

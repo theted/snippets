@@ -7,10 +7,13 @@ import { useSnippetPermissions } from '../contexts/authContext';
 import { Snippet as ISnippet, SnippetId } from '../types';
 import { capitalize } from '../utils/helpers';
 import { getLanguageLabel } from '../utils/language';
+import { listUrl } from '../utils/listUrl';
 import CodeBlock from './code/CodeBlock';
+import useSearchHits from './code/useSearchHits';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
 import Icon from './Icon';
 import Chip from './Chip';
+import SnippetTags from './SnippetTags';
 
 type Props = ISnippet & {
   onDelete: (id: SnippetId) => void;
@@ -23,7 +26,13 @@ type Props = ISnippet & {
   isFavorite?: boolean;
   onToggleFavorite?: (id: SnippetId) => void;
   onFilterLanguage?: (language: string) => void;
+  /** Where a tag leads. By default to every snippet with that tag. */
+  tagUrl?: (tag: string) => string;
+  /** Tags the list is filtered by. */
+  activeTags?: string[];
 };
+
+const taggedUrl = (tag: string) => listUrl({ tags: [tag] });
 
 /** How far outside the viewport a card starts highlighting. */
 const HIGHLIGHT_MARGIN = '800px';
@@ -35,6 +44,7 @@ const Snippet: React.FC<Props> = ({
   content = '',
   description = '',
   language,
+  tags = [],
   userId,
   onDelete,
   onEdit,
@@ -44,6 +54,8 @@ const Snippet: React.FC<Props> = ({
   isFavorite = false,
   onToggleFavorite,
   onFilterLanguage,
+  tagUrl = taggedUrl,
+  activeTags,
 }) => {
   const navigate = useNavigate();
   const canManage = useSnippetPermissions().canManage(userId);
@@ -51,7 +63,9 @@ const Snippet: React.FC<Props> = ({
   // The detail page has one card, so it highlights at once; lists wait for the viewport.
   const [highlighted, setHighlighted] = useState(forceAutoSize);
   const cardRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   useGlassPointer(cardRef);
+  useSearchHits(() => headerRef.current?.children);
   const languageLabel = getLanguageLabel(language);
   const Heading = forceAutoSize ? 'h1' : 'h2';
 
@@ -110,13 +124,14 @@ const Snippet: React.FC<Props> = ({
       style={{ maxHeight: forceAutoSize ? undefined : compact ? '500px' : '650px' }}
       onClick={handleCardClick}
     >
-      <header className="snippet-card__header">
+      <header ref={headerRef} className="snippet-card__header">
         <Heading className="snippet-card__title">
           {forceAutoSize ? heading : (
             <Link to={`/snippets/${id}`} data-snippet-link>{heading}</Link>
           )}
         </Heading>
         {description && <p className="snippet-card__description">{description}</p>}
+        {tags.length > 0 && <SnippetTags tags={tags} tagUrl={tagUrl} activeTags={activeTags} />}
       </header>
 
       <CodeBlock

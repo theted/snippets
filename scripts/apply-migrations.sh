@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Without ON_ERROR_STOP psql exits 0 after a failed statement, and the failure passes for "Applied".
+PSQL_OPTIONS=(--set=ON_ERROR_STOP=1 --single-transaction)
+
 run_migration() {
   local migration=$1
 
   echo "Applying ${migration}..."
 
   if [[ -n "${DATABASE_URL:-}" ]]; then
-    psql "$DATABASE_URL" --file="$migration"
+    psql "$DATABASE_URL" "${PSQL_OPTIONS[@]}" --file="$migration"
   else
     local host=$2
     local port=$3
@@ -15,7 +18,7 @@ run_migration() {
     local user=$5
     local password=$6
 
-    PGPASSWORD="$password" psql \
+    PGPASSWORD="$password" psql "${PSQL_OPTIONS[@]}" \
       --host="$host" \
       --port="$port" \
       --username="$user" \

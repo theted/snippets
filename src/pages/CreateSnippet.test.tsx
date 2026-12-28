@@ -13,12 +13,7 @@ vi.mock('gsap', () => ({
   },
 }));
 
-vi.mock('../utils/api', () => ({
-  get: vi.fn(),
-  post: vi.fn(),
-  update: vi.fn(),
-  remove: vi.fn(),
-}));
+vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
 const renderCreateSnippet = () => {
   const queryClient = new QueryClient({

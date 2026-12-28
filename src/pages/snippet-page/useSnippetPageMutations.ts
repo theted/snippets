@@ -1,17 +1,17 @@
 import type { RefObject } from 'react';
+import type { NavigateFunction } from 'react-router-dom';
 import { useMutation, type QueryClient } from '@tanstack/react-query';
 import { remove, update } from '../../utils/api';
-import { invalidateSnippetQueries } from '../../utils/snippetQueryCache';
+import { getLastList } from '../../utils/scrollMemory';
+import { forgetSnippet, invalidateSnippetQueries } from '../../utils/snippetQueryCache';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../../types';
 import { animateElement, setHomeRestoreFlag } from './snippetPageUtils';
-
-type NavigateFn = (path: string) => void;
 
 type Params = {
   snippetId: SnippetId | null;
   snippet: SnippetRecord | undefined;
   queryClient: QueryClient;
-  navigate: NavigateFn;
+  navigate: NavigateFunction;
   setIsEditing: (value: boolean) => void;
   contentRef: RefObject<HTMLDivElement | null>;
   onSaveFailed: (attempted: SnippetFormValues) => void;
@@ -84,9 +84,10 @@ const useSnippetPageMutations = ({
       });
     },
     onSuccess: async () => {
-      await invalidateSnippetQueries(queryClient);
+      await forgetSnippet(queryClient, getRequiredSnippetId(snippetId));
       setHomeRestoreFlag();
-      navigate('/');
+      const { path, state } = getLastList();
+      navigate(path, { state });
     },
   });
 

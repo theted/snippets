@@ -8,7 +8,7 @@ import type { GoogleAuthService } from '../auth/google';
 import { createRequireUser, createSessionValue } from '../auth/session';
 import { SnippetCache } from '../cache/snippetCache';
 import type { AppConfig } from '../config';
-import type { SnippetStore } from '../database/snippetStore';
+import type { ListSnippetsOptions, SnippetStore } from '../database/snippetStore';
 import { registerSnippetRoutes } from './snippets';
 
 const config = {
@@ -30,6 +30,8 @@ const createMemoryStore = (initial: Snippet[]): SnippetStore => {
 
   return {
     listSnippets: async () => [...rows.values()],
+    countSnippets: async () => rows.size,
+    getFacets: async () => ({ total: rows.size, languages: [], tags: [] }),
     getSnippet: async (id) => rows.get(id) ?? null,
     createSnippet: async (data, ownerId: UserId | null) => {
       const snippet = { ...data, id: nextId++, ...(ownerId !== null && { userId: ownerId }) };
@@ -39,7 +41,7 @@ const createMemoryStore = (initial: Snippet[]): SnippetStore => {
     updateSnippet: async (id, data) => {
       const existing = rows.get(id);
       if (!existing) return null;
-      const snippet = { ...existing, ...data };
+      const snippet = { ...existing, ...data, tags: data.tags ?? existing.tags };
       rows.set(id, snippet);
       return snippet;
     },
@@ -182,6 +184,127 @@ describe('GET /snippets cache', () => {
     expect(await ids('/snippets?_sort=id&_order=asc')).toEqual([1, 2]);
     expect(await ids('/snippets?_sort=id&_order=desc')).toEqual([2, 1]);
     expect(await ids('/snippets?_sort=id&_order=asc')).toEqual([1, 2]);
+  });
+});
+
+describe('GET /snippets paging', () => {
+  /** Applies the paging options only, and remembers what it was asked. */
+  const buildPagedApp = async (count: number) => {
+    const rows: Snippet[] = Array.from({ length: count }, (_, index) => ({ id: index + 1, ...input }));
+    const asked: ListSnippetsOptions[] = [];
+    const store: SnippetStore = {
+      ...createMemoryStore(rows),
+      listSnippets: async (options) => {
+        asked.push(options);
+        const { order, cursor, limit } = options;
+        const inOrder = order === 'asc' ? rows : [...rows].reverse();
+        const after = inOrder.filter(({ id }) => !cursor || (order === 'asc' ? id > cursor : id < cursor));
+        return after.slice(0, limit);
+      },
+    };
+    const app = Fastify();
+    app.setErrorHandler((error, _request, reply) => reply.status(error instanceof ZodError ? 400 : 500).send({}));
+    await registerSnippetRoutes(app, store, new SnippetCache(), createRequireUser(config, undefined));
+    const get = async (query = '') => {
+      const response = await app.inject({ method: 'GET', url: `/snippets${query}` });
+      return {
+        status: response.statusCode,
+        ids: response.statusCode === 200 ? response.json().map((snippet: Snippet) => snippet.id) : [],
+        total: Number(response.headers['x-total-count']),
+        next: response.headers['x-next-cursor'] && Number(response.headers['x-next-cursor']),
+      };
+    };
+    return { get, asked };
+  };
+
+  it('still gives a client that knows no paging the whole list as an array', async () => {
+    const { get } = await buildPagedApp(150);
+    const { ids, next } = await get('?_sort=id&_order=desc');
+    expect(ids).toHaveLength(150);
+    expect(next).toBeUndefined();
+  });
+
+  it('walks every page once, in order, and says when it is done', async () => {
+    const { get } = await buildPagedApp(5);
+    expect(await get('?limit=2')).toMatchObject({ ids: [5, 4], total: 5, next: 4 });
+    expect(await get('?limit=2&cursor=4')).toMatchObject({ ids: [3, 2], total: 5, next: 2 });
+    expect(await get('?limit=2&cursor=2')).toMatchObject({ ids: [1], total: 5, next: undefined });
+  });
+
+  it('has no next page when the last one is exactly full', async () => {
+    const { get } = await buildPagedApp(4);
+    expect(await get('?limit=2&cursor=3')).toMatchObject({ ids: [2, 1], next: undefined });
+  });
+
+  it('goes the other way with _order=asc', async () => {
+    const { get } = await buildPagedApp(5);
+    expect(await get('?limit=2&cursor=2&_order=asc')).toMatchObject({ ids: [3, 4], next: 4 });
+  });
+
+  it('caches a first page apart from the whole list and from other sizes', async () => {
+    const { get, asked } = await buildPagedApp(5);
+    await get('?limit=2');
+    expect((await get()).ids).toHaveLength(5);
+    expect((await get('?limit=3')).ids).toHaveLength(3);
+    expect(await get('?limit=2')).toMatchObject({ ids: [5, 4], total: 5, next: 4 });
+    expect(asked).toHaveLength(3);
+  });
+
+  it('normalizes one tag or several, and passes every filter on together', async () => {
+    const { get, asked } = await buildPagedApp(5);
+    await get('?tag=%23React&tag=Hooks&language=typescript&q=timer&id=3&id=4');
+    await get('?tag=c%2B%2B');
+    expect(asked).toMatchObject([
+      { tags: ['react', 'hooks'], language: 'typescript', query: 'timer', ids: [3, 4] },
+      { tags: ['c++'] },
+    ]);
+  });
+
+  it.each(['?limit=0', '?limit=101', '?limit=x', '?cursor=-1', '?id=x', `?tag=${'a'.repeat(61)}`, '?tag=a%00b'])(
+    'answers 400 to %s',
+    async (query) => {
+      const { get } = await buildPagedApp(1);
+      expect((await get(query)).status).toBe(400);
+    },
+  );
+});
+
+describe('tags on a snippet', () => {
+  it('stores them in one spelling, without repeats', async () => {
+    const { app } = await buildTestApp();
+    const response = await app.inject({
+      method: 'POST', url: '/snippets', payload: { ...input, tags: ['#React', 'react', 'React Hooks', ' '] },
+    });
+    expect(response.json()).toMatchObject({ tags: ['react', 'react-hooks'] });
+  });
+
+  it('leaves them alone when an older client saves without them, and clears them when asked', async () => {
+    const { app, store } = await buildTestApp();
+    const put = (payload: object) => app.inject({ method: 'PUT', url: '/snippets/1', payload });
+
+    await put({ ...input, tags: ['react'] });
+    await put({ ...input, title: 'From an older client' });
+    expect(await store.getSnippet(1)).toMatchObject({ title: 'From an older client', tags: ['react'] });
+
+    await put({ ...input, tags: [] });
+    expect(await store.getSnippet(1)).toMatchObject({ tags: [] });
+  });
+
+  it.each([
+    ['too many', Array.from({ length: SNIPPET_LIMITS.tags + 1 }, (_, index) => `tag${index}`)],
+    ['one too long', ['x'.repeat(SNIPPET_LIMITS.tag + 1)]],
+    ['one that is not text', [1]],
+  ])('refuses %s', async (_label, tags) => {
+    const { app } = await buildTestApp();
+    app.setErrorHandler((error, _request, reply) => reply.status(error instanceof ZodError ? 400 : 500).send({}));
+    const response = await app.inject({ method: 'POST', url: '/snippets', payload: { ...input, tags } });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('serves the counts without taking "facets" for an id', async () => {
+    const { app } = await buildTestApp();
+    const response = await app.inject({ method: 'GET', url: '/snippets/facets?tag=react' });
+    expect(response.json()).toEqual({ total: 2, languages: [], tags: [] });
   });
 });
 

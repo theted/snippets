@@ -34,6 +34,7 @@ interface SnippetPayload {
   content: string;
   language?: string;
   description?: string;
+  tags?: string[];
 }
 
 interface Snippet extends Required<SnippetPayload> {
@@ -207,6 +208,38 @@ test.describe('Snippets CRUD', () => {
 
       // URL should match.
       expect(page.url()).toContain(`/snippets/${snippet.id}`);
+    } finally {
+      await apiDeleteSnippet(request, snippet.id);
+    }
+  });
+
+  // ── Tags ───────────────────────────────────────────────────────────────────
+
+  test('filter by a tag, open a snippet and return to the filtered list', async ({ page, request }) => {
+    const title = uniqueTitle('Tagged');
+    const tag = `e2e-${Date.now()}`;
+
+    const snippet = await apiCreateSnippet(request, {
+      title,
+      content: 'const tagged = true;',
+      language: 'javascript',
+      tags: [tag],
+    });
+
+    try {
+      await page.goto('/');
+      const card = page.locator('[data-testid="snippet-card"]').filter({ hasText: title });
+      await card.getByRole('link', { name: `#${tag}` }).click();
+
+      await expect(page).toHaveURL(`/?tag=${tag}`);
+      await expect(page.locator('[data-testid="snippet-card"]')).toHaveCount(1);
+
+      await page.getByRole('link', { name: title }).click();
+      await expect(page).toHaveURL(`/snippets/${snippet.id}`);
+      await page.getByRole('button', { name: /back to archive/i }).click();
+
+      await expect(page).toHaveURL(`/?tag=${tag}`);
+      await expect(card).toBeVisible();
     } finally {
       await apiDeleteSnippet(request, snippet.id);
     }

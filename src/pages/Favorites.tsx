@@ -7,7 +7,7 @@ import Kicker from '../components/Kicker';
 import { gsap } from 'gsap';
 import { ThemeContext } from '../contexts/themeContext';
 import { useFavorites } from '../hooks/useFavorites';
-import { useSnippets } from '../hooks/react-query';
+import { listSnippets, useSnippets } from '../hooks/react-query';
 import { Snippet as ISnippet, SnippetFormValues, SnippetId } from '../types';
 import { useDeleteSnippetMutation, useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
 import Snippet from '../components/Snippet';
@@ -16,6 +16,7 @@ import Modal from '../components/Modal';
 import { SpinFigure } from '../components/Spinner';
 import Toast from '../components/Toast';
 import { computeCardWidth } from '../utils/snippetLayout';
+import LoadMore from './snippets/LoadMore';
 
 const classes = {
   shell: 'relative z-1 mx-auto w-full max-w-[100rem] px-[clamp(1.25rem,4vw,4rem)] py-[clamp(2rem,5vw,4rem)]',
@@ -30,8 +31,11 @@ const Favorites: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
 
-  const { data: allSnippets = [], isPending } = useSnippets({});
-  const favoriteSnippets = allSnippets.filter((s) => isFavorite(s.id));
+  // Asked for once: taking a star away hides that one without loading the rest again.
+  const [ids] = useState(favorites);
+  const list = useSnippets({ ids }, { enabled: ids.length > 0 });
+  const isPending = ids.length > 0 && list.isPending;
+  const favoriteSnippets = listSnippets(list.data).filter(({ id }) => isFavorite(id));
 
   const { mutate: removeSnippet } = useDeleteSnippetMutation({
     onError: () => setDeleteError('Delete failed — snippet was restored'),
@@ -45,7 +49,7 @@ const Favorites: React.FC = () => {
   });
 
   const handleEdit = (id: SnippetId) => {
-    const snippet = allSnippets.find((s) => s.id === id) ?? null;
+    const snippet = favoriteSnippets.find((favorite) => favorite.id === id) ?? null;
     setEditingSnippet(snippet);
   };
 
@@ -110,6 +114,7 @@ const Favorites: React.FC = () => {
                     description={snippet.description}
                     content={snippet.content}
                     language={snippet.language}
+                    tags={snippet.tags}
                     userId={snippet.userId}
                     onDelete={(id) => removeSnippet(id)}
                     onEdit={handleEdit}
@@ -120,6 +125,15 @@ const Favorites: React.FC = () => {
                 </div>
               ))}
             </div>
+          )}
+          {list.hasNextPage && (
+            <LoadMore
+              shown={favoriteSnippets.length}
+              total={list.data?.pages.at(-1)?.total ?? favoriteSnippets.length}
+              isLoading={list.isFetchingNextPage}
+              hasFailed={list.isFetchNextPageError}
+              onLoadMore={list.fetchNextPage}
+            />
           )}
         </div>
       </div>

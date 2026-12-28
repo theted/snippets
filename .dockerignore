@@ -1,0 +1,30 @@
+# What the images don't need. Both Dockerfiles copy the rest of the folder.
+
+# Settings and secrets reach the containers through compose. An .env in here would be
+# baked into the image, readable by anyone who gets hold of it.
+.env
+.env.*
+*.pem
+*.key
+
+# Installed and built inside the image.
+**/node_modules
+**/dist
+server-dist
+
+# Only for working on the project.
+.git
+.github
+.gitignore
+.dockerignore
+Dockerfile*
+docker-compose*.yml
+deploy
+docs
+e2e
+playwright.config.ts
+playwright-report
+test-results
+**/*.test.ts
+**/*.test.tsx
+**/*.md

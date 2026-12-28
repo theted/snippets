@@ -35,33 +35,6 @@ export const AVAILABLE_LANGUAGES = [
   'yaml',
 ];
 
-export const LANGUAGE_MAP = {
-  bash: 'Bash / Shell',
-  csharp: 'C#',
-  css: 'CSS',
-  dockerfile: 'Dockerfile',
-  go: 'Go',
-  haml: 'HAML',
-  haskell: 'Haskell',
-  java: 'Java',
-  javascript: 'JavaScript',
-  less: 'LESS',
-  markdown: 'Markdown',
-  perl: 'Perl',
-  php: 'PHP',
-  plaintext: 'Text',
-  prolog: 'Prolog',
-  python: 'Python',
-  ruby: 'Ruby',
-  rust: 'Rust',
-  sass: 'SASS',
-  scala: 'Scala',
-  sql: 'SQL',
-  stylus: 'Stylus',
-  typescript: 'TypeScript',
-  yaml: 'YAML',
-};
-
 export const DEFAULT_LANGUAGE = 'javascript';
 
 export const THEMES = [

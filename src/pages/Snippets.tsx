@@ -1,29 +1,33 @@
 import {
   useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
 } from 'react';
-import {
-  useLocation, useNavigate, useNavigationType, useSearchParams,
-} from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { GlassButton, GlassPanel } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
 import Finder, { type FinderHandle } from '../components/Finder';
+import { SearchWordsContext } from '../components/code/useSearchHits';
 import { SpinFigure } from '../components/Spinner';
 import SnippetForm from '../components/SnippetForm';
 import Modal from '../components/Modal';
 import { ThemeContext } from '../contexts/themeContext';
-import { snippetKeys, useSnippet, useSnippets } from '../hooks/react-query';
-import { formatCountLabel } from '../utils/formatters';
-import { getLanguageLabel } from '../utils/language';
-import { countLanguages, searchSnippets } from '../utils/searchSnippets';
+import { snippetKeys, useFacets, useSnippet } from '../hooks/react-query';
+import { get } from '../utils/api';
+import { listUrl } from '../utils/listUrl';
+import { searchWords } from '../utils/searchSnippets';
 import Toast from '../components/Toast';
 import { type SnippetLayout } from '../config';
 import { useFavorites } from '../hooks/useFavorites';
 import { useDeleteSnippetMutation, useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
-import SnippetLayoutToggle from './snippets/SnippetLayoutToggle';
+import LoadMore from './snippets/LoadMore';
+import ResultsBar from './snippets/ResultsBar';
 import SnippetLayouts from './snippets/SnippetLayouts';
+import TagShelf from './snippets/TagShelf';
+import useSnippetFilter from './snippets/useSnippetFilter';
 import useSnippetKeys, { focusSnippet } from './snippets/useSnippetKeys';
+import useSnippetResults from './snippets/useSnippetResults';
 import {
+  describeFilter,
   getSnippetEmptyStateMessage,
   getStoredSnippetLayout,
   markSnippetsLoaded,
@@ -38,7 +42,6 @@ type Props = {
 export const _resetSnippetsLoaded = resetSnippetsLoaded;
 
 const MOBILE_QUERY = '(max-width: 767px)';
-const NO_SNIPPETS: SnippetRecord[] = [];
 
 const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
@@ -56,44 +59,41 @@ const useIsMobile = () => {
 
 const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const navigationType = useNavigationType();
   const queryClient = useQueryClient();
   const { theme } = useContext(ThemeContext);
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
+  const sectionRef = useRef<HTMLElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
   const finderRef = useRef<FinderHandle>(null);
   const lastEditingIdRef = useRef<SnippetId | null>(null);
   const [editingId, setEditingId] = useState<SnippetId | null>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
   const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
   const isMobile = useIsMobile();
   // What a failed save was trying to store: the form keeps it until it is closed.
   const [draft, setDraft] = useState<SnippetRecord | null>(null);
   const [capturedEditError, setCapturedEditError] = useState<string | null>(null);
 
-  // The field owns the text: the router applies URL changes in a transition, which
-  // drops keystrokes from a controlled input. The URL only keeps a copy.
-  const [query, setQueryText] = useState(() => searchParams.get('q') ?? '');
-  const { key: locationKey } = useLocation();
-  const navigationType = useNavigationType();
-
-  // Typing replaces the history entry; anything else (Back, a link) brings its own search.
-  useEffect(() => {
-    if (navigationType !== 'REPLACE') setQueryText(searchParams.get('q') ?? '');
-  }, [locationKey, navigationType, searchParams]);
-
-  const languageFilter = initialLanguage ?? null;
-  const effectiveLayout: SnippetLayout = isMobile ? 'stream' : layout;
-  // Every snippet is already here, so filtering happens as you type.
-  const snippetsQuery = useSnippets({});
-  const snippets = snippetsQuery.data ?? NO_SNIPPETS;
-  const error = snippetsQuery.error;
-  const languages = useMemo(() => countLanguages(snippets), [snippets]);
-  const inLanguage = useMemo(
-    () => (languageFilter
-      ? snippets.filter((snippet) => snippet.language === languageFilter)
-      : snippets),
-    [snippets, languageFilter],
+  const language = initialLanguage ?? null;
+  const {
+    query, setQuery, tags, tagUrl, languageUrl,
+  } = useSnippetFilter(language);
+  const results = useSnippetResults({ language, tags, query });
+  const { snippets, error, loadMore } = results;
+  // The whole archive, and what is left of it within the chosen language and tags.
+  const { data: everything } = useFacets();
+  const { data: facets } = useFacets({ language: language ?? undefined, tags });
+  const unfilteredTotal = everything && (language
+    ? everything.languages.find((entry) => entry.language === language)?.count ?? 0
+    : everything.total);
+  const furtherTags = useMemo(
+    () => facets?.tags.filter(({ tag }) => !tags.includes(tag)) ?? [],
+    [facets, tags],
   );
-  const visible = useMemo(() => searchSnippets(inLanguage, query), [inLanguage, query]);
+  // A single letter is everywhere: marking it would only add noise.
+  const markedWords = useMemo(() => searchWords(query).filter((word) => word.length > 1), [query]);
+  const isFiltered = Boolean(query.trim()) || tags.length > 0;
 
   const focusSearch = useCallback(() => finderRef.current?.focus(), []);
   useImperativeHandle(searchbarRef, () => ({ focus: focusSearch }), [focusSearch]);
@@ -105,13 +105,27 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     }
   }, [snippets.length]);
 
-  const prefetch = (id: SnippetId) => {
+  // Another filter is another list: show it from the top, unless Back is restoring a position.
+  // The address tells, as the navigation type goes with it: the text is a step ahead of both.
+  const lastSearch = useRef(search);
+  useEffect(() => {
+    if (lastSearch.current === search) return;
+    lastSearch.current = search;
+    if (navigationType === 'POP') return;
+
+    const top = sectionRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollBy({ top, behavior: 'instant' });
+    // The tag that was pressed is gone from where it was: carry on from the results.
+    if (document.activeElement === document.body) countRef.current?.focus({ preventScroll: true });
+  }, [search, navigationType]);
+
+  const prefetch = useCallback((id: SnippetId) => {
     queryClient.prefetchQuery({
       queryKey: snippetKeys.detail(id),
-      queryFn: () => import('../utils/api').then(({ get }) => get<SnippetRecord>(`snippets/${id}`)),
+      queryFn: () => get<SnippetRecord>(`snippets/${id}`),
       staleTime: 60_000,
     });
-  };
+  }, [queryClient]);
 
   const { data: editingSnippetData, error: editingSnippetError } = useSnippet(editingId);
   const {
@@ -147,20 +161,11 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     window.localStorage.setItem('snippetLayout', nextLayout);
   };
 
-  const setQuery = (value: string) => {
-    setQueryText(value);
-    setSearchParams(value ? { q: value } : {}, { replace: true });
-  };
-
   const closeModal = () => {
     setEditingId(null);
     setDraft(null);
     resetUpdate();
     setCapturedEditError(null);
-  };
-
-  const onFilterLanguage = (language: string) => {
-    navigate({ pathname: `/language/${encodeURIComponent(language)}`, search: query ? `?q=${encodeURIComponent(query)}` : '' });
   };
 
   const updateSnippet = (formValues: SnippetFormValues) => {
@@ -172,7 +177,29 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   };
 
   const renderResults = () => {
-    if (snippetsQuery.isPending) {
+    if (snippets.length > 0) {
+      return (
+        <SearchWordsContext.Provider value={markedWords}>
+          <SnippetLayouts
+            snippets={snippets}
+            layout={isMobile ? 'stream' : layout}
+            actions={{
+              theme,
+              isFavorite,
+              onDelete: removeSnippet,
+              onEdit: setEditingId,
+              onToggleFavorite: toggleFavorite,
+              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
+              prefetch,
+              tagUrl,
+              activeTags: tags,
+            }}
+          />
+        </SearchWordsContext.Provider>
+      );
+    }
+
+    if (results.isPending) {
       return (
         <div className="results-empty">
           <SpinFigure />
@@ -180,71 +207,72 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
       );
     }
 
-    if (snippets.length === 0 && error) {
+    if (error) {
       return (
         <div className="results-empty">
           <p>The archive did not load.</p>
-          <GlassButton size="sm" onClick={() => { void snippetsQuery.refetch(); }}>Try again</GlassButton>
+          <GlassButton size="sm" onClick={() => { void results.refetch(); }}>Try again</GlassButton>
         </div>
       );
     }
 
-    if (inLanguage.length === 0) {
-      return <p className="results-empty">{getSnippetEmptyStateMessage(languageFilter)}</p>;
-    }
-
-    if (visible.length === 0) {
-      return (
-        <div className="results-empty">
-          <p>
-            Nothing matches &ldquo;{query}&rdquo;
-            {languageFilter ? ` in ${getLanguageLabel(languageFilter)}` : ''}.
-          </p>
-          <GlassButton size="sm" onClick={() => { setQuery(''); focusSearch(); }}>Clear search</GlassButton>
-        </div>
-      );
+    if (!isFiltered) {
+      return <p className="results-empty">{getSnippetEmptyStateMessage(language)}</p>;
     }
 
     return (
-      <SnippetLayouts
-        snippets={visible}
-        layout={effectiveLayout}
-        onDelete={removeSnippet}
-        onEdit={setEditingId}
-        theme={theme}
-        isFavorite={isFavorite}
-        onToggleFavorite={toggleFavorite}
-        onFilterLanguage={onFilterLanguage}
-        prefetch={prefetch}
-      />
+      <div className="results-empty">
+        <p>{describeFilter({ language, tags, query: query.trim() })}</p>
+        <div className="results-empty__actions">
+          {query && (
+            <GlassButton size="sm" onClick={() => { setQuery(''); focusSearch(); }}>Clear search</GlassButton>
+          )}
+          {tags.length > 0 && (
+            <GlassButton size="sm" onClick={() => navigate(listUrl({ language }))}>Clear all filters</GlassButton>
+          )}
+        </div>
+      </div>
     );
   };
 
   return (
-    <section className="archive" aria-label="Snippets">
+    <section ref={sectionRef} className="archive" aria-label="Snippets">
       <Finder
         ref={finderRef}
         query={query}
         onQueryChange={setQuery}
-        languages={languages}
-        activeLanguage={languageFilter}
-        total={snippets.length}
+        tags={tags}
+        tagUrl={tagUrl}
+        onRemoveTag={(tag) => navigate(tagUrl(tag))}
+        languages={facets?.languages ?? []}
+        activeLanguage={language}
+        languageUrl={languageUrl}
+        total={facets?.total ?? 0}
         onEnterResults={() => focusSnippet(0)}
       />
 
-      <div className="results-bar">
-        <p className="results-bar__count" role="status">
-          {query
-            ? `${visible.length} of ${formatCountLabel(inLanguage.length, 'snippet')}`
-            : formatCountLabel(inLanguage.length, 'snippet')}
-        </p>
-        <p className="results-bar__keys">
-          <kbd>j</kbd> <kbd>k</kbd> move <kbd>c</kbd> copy <kbd>Enter</kbd> open
-        </p>
-        {!isMobile && <SnippetLayoutToggle layout={layout} onChange={handleLayoutChange} />}
-      </div>
+      <TagShelf tags={furtherTags} tagUrl={tagUrl} />
+
+      <ResultsBar
+        ref={countRef}
+        found={isFiltered ? results.total : null}
+        total={unfilteredTotal ?? results.total}
+        isSearching={isFiltered && results.isPending}
+        layout={layout}
+        onLayoutChange={isMobile ? undefined : handleLayoutChange}
+      />
 
       {renderResults()}
+
+      {results.hasMore && results.total !== null && (
+        <LoadMore
+          shown={snippets.length}
+          total={results.total}
+          isLoading={results.isLoadingMore}
+          hasFailed={results.loadMoreFailed}
+          onLoadMore={loadMore}
+        />
+      )}
 
       {editingId !== null && (
         <Modal closeModal={closeModal}>
@@ -265,7 +293,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         </Modal>
       )}
 
-      {error instanceof Error && (
+      {error instanceof Error && !results.loadMoreFailed && (
         <Toast
           variant="error"
           message={`Could not load snippets: ${error.message}`}

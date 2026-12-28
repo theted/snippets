@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { QueryClient } from '@tanstack/react-query';
-import type { Snippet as SnippetRecord, SnippetId } from '../../types';
-import { get } from '../../utils/api';
-import { snippetKeys } from '../../hooks/react-query';
+import type { NavigateFunction } from 'react-router-dom';
+import type { SnippetId } from '../../types';
+import { getLastList } from '../../utils/scrollMemory';
 import {
   animateElement,
   consumeNavDirection,
@@ -14,15 +13,12 @@ import {
 } from './snippetPageUtils';
 
 type TransitionStarter = (callback: () => void) => void;
-type NavigateFn = (path: string) => void;
 
 type Params = {
   isEditing: boolean;
   prevId: SnippetId | null;
   nextId: SnippetId | null;
-  prefetchIds: SnippetId[];
-  queryClient: QueryClient;
-  navigate: NavigateFn;
+  navigate: NavigateFunction;
   startTransition: TransitionStarter;
 };
 
@@ -30,8 +26,6 @@ const useSnippetPageNavigation = ({
   isEditing,
   prevId,
   nextId,
-  prefetchIds,
-  queryClient,
   navigate,
   startTransition,
 }: Params) => {
@@ -51,17 +45,6 @@ const useSnippetPageNavigation = ({
     },
     [],
   );
-
-  useEffect(() => {
-    const prefetchSnippet = (neighborId: SnippetId) =>
-      queryClient.prefetchQuery({
-        queryKey: snippetKeys.detail(neighborId),
-        queryFn: () => get<SnippetRecord>(`snippets/${neighborId}`),
-        staleTime: 60_000,
-      });
-
-    prefetchIds.forEach(prefetchSnippet);
-  }, [prefetchIds, queryClient]);
 
   const navigateTo = useCallback(
     async (targetId: SnippetId, direction: NavDirection) => {
@@ -102,7 +85,8 @@ const useSnippetPageNavigation = ({
 
     startTransition(() => {
       setHomeRestoreFlag();
-      navigate('/');
+      const { path, state } = getLastList();
+      navigate(path, { state });
     });
   }, [isEditing, navigate, startTransition]);
 

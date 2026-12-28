@@ -168,6 +168,11 @@ const Docs: React.FC = () => {
               description="Clear the search"
               detail="Press it again to leave the field."
             />
+            <ShortcutRow
+              chord={[['Backspace']]}
+              description="Take away the last tag"
+              detail="When the search field is empty and the list is filtered by tags."
+            />
           </Section>
 
           {/* Shortcuts ── Anywhere */}
@@ -185,7 +190,11 @@ const Docs: React.FC = () => {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Tip
                 title="Search as you type"
-                body="Every word has to appear in the title, description, code or language. The search stays in the address bar, so you can share it."
+                body="Every word has to appear in the title, description, code, language or tags. What matches lights up."
+              />
+              <Tip
+                title="Combine tags, language and search"
+                body="Pick a second tag to narrow the list to snippets with both. The address holds the whole filter, so you can share or bookmark it."
               />
               <Tip
                 title="100+ syntax themes"
