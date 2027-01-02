@@ -1,10 +1,7 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { GlassButton } from 'glass-design-system';
-import Icon from '../components/Icon';
+import BackToArchive from '../components/BackToArchive';
 import Kicker from '../components/Kicker';
 
-const NotFound: React.FC = () => (
+const NotFound = () => (
   <div className="App">
     <div className="relative z-1 mx-auto flex min-h-screen w-full max-w-[100rem] flex-col items-center justify-center gap-8 px-[clamp(1.25rem,4vw,4rem)] text-center">
       <Kicker>Error 404</Kicker>
@@ -14,10 +11,7 @@ const NotFound: React.FC = () => (
       <p className="mt-2 max-w-md text-[var(--color-text-muted)]">
         This page doesn't exist — or it may have been moved.
       </p>
-      <GlassButton as={Link} to="/" size="lg">
-        <Icon name="home" style={{ fontSize: '0.85em' }} />
-        Back to archive
-      </GlassButton>
+      <BackToArchive size="lg" />
     </div>
   </div>
 );
