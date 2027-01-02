@@ -117,7 +117,7 @@ test('calls remove with the correct id when delete is clicked', async () => {
   await user.click(deleteButtons[0]);
 
   // Confirm in the dialog
-  const dialog = screen.getByRole('dialog', { name: /delete this snippet/i });
+  const dialog = screen.getByRole('alertdialog', { name: /delete this snippet/i });
   await user.click(within(dialog).getByRole('button', { name: /delete/i }));
 
   await waitFor(() => {

@@ -7,6 +7,11 @@ type Props = {
   onCancel: () => void;
 };
 
+/** Glass has no way to ask for this role: it has screen readers read the warning out, not only the title. */
+const asAlert = (button: HTMLElement | null) => {
+  button?.closest('dialog')?.setAttribute('role', 'alertdialog');
+};
+
 const DeleteConfirmDialog = ({ open, onConfirm, onCancel }: Props) => (
   <GlassDialog
     open={open}
@@ -16,7 +21,7 @@ const DeleteConfirmDialog = ({ open, onConfirm, onCancel }: Props) => (
     description="This cannot be undone. The snippet is removed from the archive for good."
     footer={(
       <>
-        <GlassButton variant="ghost" onClick={onCancel} data-autofocus>Cancel</GlassButton>
+        <GlassButton ref={asAlert} variant="ghost" onClick={onCancel} data-autofocus>Cancel</GlassButton>
         <GlassButton variant="danger" onClick={onConfirm}>
           <Icon name="trash" />
           Delete

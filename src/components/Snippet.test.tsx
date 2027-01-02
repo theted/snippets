@@ -59,7 +59,7 @@ test('calls onDelete with the snippet id when delete is clicked', async () => {
   renderSnippet({ onDelete });
   await user.click(screen.getByRole('button', { name: /delete/i }));
   // Confirm in the dialog that appears
-  const dialog = screen.getByRole('dialog', { name: /delete this snippet/i });
+  const dialog = screen.getByRole('alertdialog', { name: /delete this snippet/i });
   await user.click(within(dialog).getByRole('button', { name: /delete/i }));
   await waitFor(() => expect(onDelete).toHaveBeenCalledWith(1));
 });

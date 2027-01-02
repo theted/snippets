@@ -8,7 +8,7 @@ const renderDialog = (props: Partial<{ onConfirm: () => void; onCancel: () => vo
 
 test('asks, as a dialog named by the question, with focus on the way out', () => {
   renderDialog();
-  expect(screen.getByRole('dialog', { name: /delete this snippet/i })).toBeInTheDocument();
+  expect(screen.getByRole('alertdialog', { name: /delete this snippet/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
 });
 
@@ -26,7 +26,7 @@ test('calls onCancel for Cancel, the close button and Escape', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await userEvent.click(screen.getByRole('button', { name: 'Close' }));
   // The browser turns Escape on a modal dialog into this event.
-  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));
 
   expect(onCancel).toHaveBeenCalledTimes(3);
 });

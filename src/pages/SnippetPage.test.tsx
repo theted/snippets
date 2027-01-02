@@ -144,7 +144,7 @@ test('calls remove with the correct id when delete is confirmed', async () => {
   await waitFor(() => expect(screen.getByText('My snippet')).toBeInTheDocument());
 
   await user.click(screen.getByRole('button', { name: /delete/i }));
-  const dialog = screen.getByRole('dialog', { name: /delete this snippet/i });
+  const dialog = screen.getByRole('alertdialog', { name: /delete this snippet/i });
   await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
   await waitFor(() => {
