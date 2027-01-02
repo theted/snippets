@@ -1,7 +1,5 @@
 import { API_BASE } from '../config';
 
-const defaultHeaders = () => ({ 'Content-Type': 'application/json' });
-
 type ApiErrorResponse = {
   errors?: string[];
 };
@@ -40,8 +38,13 @@ const getErrorMessage = (data: unknown, fallbackMessage: string): string => {
 };
 
 const send = async <T>(path: string, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> => {
-  // Send the session cookie; in local dev the API runs on a different origin.
-  const response = await fetch(`${API_BASE}/${path}`, { ...init, credentials: 'include' });
+  const response = await fetch(`${API_BASE}/${path}`, {
+    // Send the session cookie; in local dev the API runs on a different origin.
+    credentials: 'include',
+    ...init,
+    // The API refuses a request that announces JSON and then sends nothing.
+    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+  });
   const data = parseResponseBody(await response.text());
 
   if (!response.ok) {
@@ -51,10 +54,9 @@ const send = async <T>(path: string, init: RequestInit = {}): Promise<{ data: T;
   return { data: data as T, headers: response.headers };
 };
 
-const request = async <T>(path: string, init?: RequestInit): Promise<T> => (await send<T>(path, init)).data;
+export const request = async <T>(path: string, init?: RequestInit): Promise<T> => (await send<T>(path, init)).data;
 
-export const get = <T>(path: string): Promise<T> =>
-  request<T>(path, { headers: defaultHeaders() });
+export const get = <T>(path: string): Promise<T> => request<T>(path);
 
 const headerNumber = (headers: Headers, name: string) => {
   const value = headers.get(name);
@@ -69,7 +71,7 @@ export type ListResponse<T> = {
 };
 
 export const getList = async <T>(path: string): Promise<ListResponse<T>> => {
-  const { data, headers } = await send<T[]>(path, { headers: defaultHeaders() });
+  const { data, headers } = await send<T[]>(path);
 
   return {
     items: data,
@@ -80,14 +82,12 @@ export const getList = async <T>(path: string): Promise<ListResponse<T>> => {
 
 export const post = <TResponse, TBody>(path: string, data: TBody): Promise<TResponse> =>
   request<TResponse>(path, {
-    headers: defaultHeaders(),
     method: 'POST',
     body: JSON.stringify(data),
   });
 
 export const update = <TResponse, TBody>(path: string, data: TBody): Promise<TResponse> =>
   request<TResponse>(path, {
-    headers: defaultHeaders(),
     method: 'PUT',
     body: JSON.stringify(data),
   });
