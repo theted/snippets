@@ -21,19 +21,12 @@ import { AuthProvider } from './contexts/authContext';
 import { ThemeContext } from './contexts/themeContext';
 import { ENVIRONMENT } from './config';
 import useScrollMemory from './hooks/useScrollMemory';
+import useThemePreferences from './hooks/useThemePreferences';
 import useVisitCounter from './hooks/useVisitCounter';
 import { createPersistentQueryClient } from './utils/queryPersist';
-import {
-  consumeHomeRestoreFlag,
-  cycleTheme,
-  getDefaultThemePreferences,
-  persistThemePreference,
-  type ThemePreferences,
-} from './utils/themePreferences';
+import { consumeHomeRestoreFlag } from './utils/themePreferences';
 
 const queryClient = createPersistentQueryClient();
-const APP_BACKGROUND = 'oklch(0.18 0.03 258)';
-
 let appHasNavigated = false;
 
 const SnippetPageRoute = () => {
@@ -43,8 +36,7 @@ const SnippetPageRoute = () => {
 };
 
 const App = () => {
-  const [themePreferences, setThemePreferences] =
-    useState<ThemePreferences>(getDefaultThemePreferences);
+  const theme = useThemePreferences();
   const [homeRestore] = useState(consumeHomeRestoreFlag);
   const createSnippetRef = useRef<CreateSnippetHandle>(null);
   const searchbarRef = useRef<FinderHandle>(null);
@@ -56,17 +48,6 @@ const App = () => {
   useEffect(() => {
     appHasNavigated = true;
   }, []);
-
-  const updatePreference = <K extends keyof ThemePreferences>(
-    key: K,
-    value: ThemePreferences[K],
-  ) => {
-    setThemePreferences((currentPreferences) => ({
-      ...currentPreferences,
-      [key]: value,
-    }));
-    persistThemePreference(key, value);
-  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -87,23 +68,6 @@ const App = () => {
           event.preventDefault();
           navigate('/docs');
           break;
-        case ']':
-        case '[':
-          event.preventDefault();
-          setThemePreferences((currentPreferences) => {
-            const nextTheme = cycleTheme(
-              currentPreferences.theme,
-              event.key === ']' ? 'next' : 'prev',
-            );
-
-            persistThemePreference('theme', nextTheme);
-
-            return {
-              ...currentPreferences,
-              theme: nextTheme,
-            };
-          });
-          break;
         default:
           break;
       }
@@ -121,22 +85,8 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <GlassProvider>
-          <ThemeContext.Provider
-            value={{
-              background: APP_BACKGROUND,
-              showLineNumbers: themePreferences.showLineNumbers,
-              setLineNumbers: (value) => updatePreference('showLineNumbers', value),
-              wrapLines: themePreferences.wrapLines,
-              setWrapLines: (value) => updatePreference('wrapLines', value),
-              theme: themePreferences.theme,
-              setTheme: (value) => updatePreference('theme', value),
-              autoSize: themePreferences.autoSize,
-              setAutoSize: (value) => updatePreference('autoSize', value),
-              showBackground: themePreferences.showBackground,
-              setShowBackground: (value) => updatePreference('showBackground', value),
-            }}
-          >
-            {themePreferences.showBackground && <BackgroundAnimation />}
+          <ThemeContext.Provider value={theme}>
+            {theme.showBackground && <BackgroundAnimation />}
             <Spinner />
             <div className={appClassName}>
               <Routes>
