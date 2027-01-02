@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Route, Routes, useNavigate, useNavigationType, useParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Route, Routes, useLocation, useNavigate, useNavigationType, useParams,
+} from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { GlassProvider } from 'glass-design-system';
@@ -10,6 +12,7 @@ import './styles/chrome.css';
 import './styles/background.css';
 import './styles/page-state.css';
 import './styles/dialogs.css';
+import './styles/transitions.css';
 import './styles/code.css';
 import './styles/snippet-card.css';
 import './styles/tags.css';
@@ -34,6 +37,7 @@ import useScrollMemory from './hooks/useScrollMemory';
 import useThemePreferences from './hooks/useThemePreferences';
 import useVisitCounter from './hooks/useVisitCounter';
 import { createPersistentQueryClient } from './utils/queryPersist';
+import { routeRendered } from './utils/viewTransition';
 import { consumeHomeRestoreFlag } from './utils/themePreferences';
 
 const queryClient = createPersistentQueryClient();
@@ -54,6 +58,9 @@ const App = () => {
   const navType = useNavigationType();
   useVisitCounter();
   useScrollMemory();
+  // After the scroll position is restored: a transition then pictures the page where it will be.
+  const { key } = useLocation();
+  useLayoutEffect(routeRendered, [key]);
 
   useEffect(() => {
     appHasNavigated = true;

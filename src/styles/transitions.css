@@ -1,0 +1,17 @@
+/* ─── A snippet's card and its page are one thing ─────────────────────────── */
+
+.snippet-card--page { view-transition-name: snippet-card; }
+
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--ease-glass); }
+::view-transition-old(root) { animation-duration: 120ms; }
+::view-transition-new(root) { animation-duration: 240ms; }
+
+/* The two ends differ in height and width: crop them rather than stretch the text. */
+::view-transition-old(snippet-card),
+::view-transition-new(snippet-card) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  overflow: clip;
+}

@@ -94,7 +94,7 @@ const SnippetPage = () => {
           }}
         />
 
-        <div ref={contentRef} className={`${snippetPageClasses.contentWrap} ${enterClass}`}>
+        <div ref={contentRef} data-snippet-id={snippetId ?? undefined} className={`${snippetPageClasses.contentWrap} ${enterClass}`}>
           {isPending && (
             <div className="flex min-h-[40vh] items-center justify-center">
               <SpinFigure />

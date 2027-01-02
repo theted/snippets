@@ -14,6 +14,7 @@ import Icon from './Icon';
 import Chip from './Chip';
 import SnippetTags from './SnippetTags';
 import { play } from '../utils/motion';
+import { navigateWithCard } from '../utils/viewTransition';
 
 type Props = ISnippet & {
   onDelete: (id: SnippetId) => void;
@@ -86,6 +87,16 @@ const Snippet: React.FC<Props> = ({
     return () => observer.disconnect();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const open = () => navigateWithCard(() => navigate(`/snippets/${id}`), { from: cardRef.current });
+
+  // A modified click is for a new tab or window, which the link handles itself.
+  const handleTitleClick = (event: React.MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    open();
+  };
+
   // Clicking the card opens it, but not while someone is reading or selecting the code.
   const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
     const target = event.target as Element;
@@ -94,7 +105,7 @@ const Snippet: React.FC<Props> = ({
     if (forceAutoSize || inPortal || target.closest('a, button, dialog, .code-frame')) return;
     if (window.getSelection()?.toString()) return;
 
-    navigate(`/snippets/${id}`);
+    open();
   };
 
   const handleDeleteConfirm = async () => {
@@ -123,7 +134,7 @@ const Snippet: React.FC<Props> = ({
       <header ref={headerRef} className="snippet-card__header">
         <Heading className="snippet-card__title">
           {forceAutoSize ? heading : (
-            <Link to={`/snippets/${id}`} data-snippet-link>{heading}</Link>
+            <Link to={`/snippets/${id}`} onClick={handleTitleClick} data-snippet-link>{heading}</Link>
           )}
         </Heading>
         {description && <p className="snippet-card__description">{description}</p>}

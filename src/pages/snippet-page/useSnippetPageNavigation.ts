@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { SnippetId } from '../../types';
 import { getLastList } from '../../utils/scrollMemory';
+import { isNavigatingWithCard, navigateWithCard } from '../../utils/viewTransition';
 import {
   consumeNavDirection,
   getEnterClassForDirection,
@@ -28,9 +29,11 @@ const useSnippetPageNavigation = ({
   navigate,
   startTransition,
 }: Params) => {
-  const [enterClass] = useState(() =>
-    getEnterClassForDirection(consumeNavDirection()),
-  );
+  const [enterClass] = useState(() => {
+    const direction = consumeNavDirection();
+    // A card that is growing into this page is entrance enough.
+    return isNavigatingWithCard() ? '' : getEnterClassForDirection(direction);
+  });
   const [linkCopied, setLinkCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const navigatingRef = useRef(false);
@@ -68,12 +71,14 @@ const useSnippetPageNavigation = ({
 
     navigatingRef.current = true;
 
-    startTransition(() => {
-      setHomeRestoreFlag();
-      const { path, state } = getLastList();
-      navigate(path, { state });
+    setHomeRestoreFlag();
+    const { path, state } = getLastList();
+    const id = contentRef.current?.dataset.snippetId;
+    navigateWithCard(() => navigate(path, { state }), {
+      from: contentRef.current?.querySelector('[data-snippet-card]'),
+      to: () => document.querySelector<HTMLElement>(`[data-glide="${id}"] [data-snippet-card]`),
     });
-  }, [isEditing, navigate, startTransition]);
+  }, [isEditing, navigate]);
 
   const copyLink = useCallback(async () => {
     await navigator.clipboard.writeText(window.location.href);
