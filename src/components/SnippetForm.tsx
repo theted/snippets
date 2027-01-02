@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import CodeEditor from './CodeEditor';
 import SnippetFormFieldError from './SnippetFormFieldError';
 import SnippetFormMetaFields from './SnippetFormMetaFields';
@@ -31,6 +31,8 @@ const SnippetForm = ({
   onSubmit,
   closeModal,
 }: Props) => {
+  // The create and edit forms can both be in the page, in a dialog that has closed.
+  const id = useId();
   const [formState, setFormState] = useState<SnippetFormValues>({
     ...EMPTY_FORM_STATE,
     ...defaultValues,
@@ -101,11 +103,11 @@ const SnippetForm = ({
           className={`${snippetFormClasses.codeCol} outline-none`}
           {...(focusContent && { tabIndex: -1, 'data-autofocus': true })}
         >
-          <label className={snippetFormClasses.label} htmlFor="snippet-content">
+          <label className={snippetFormClasses.label} htmlFor={`${id}-content`}>
             Code
           </label>
           <CodeEditor
-            id="snippet-content"
+            id={`${id}-content`}
             value={formState.content}
             onChange={(value) => {
               handleCodeChange(value);
@@ -123,6 +125,7 @@ const SnippetForm = ({
         </div>
 
         <SnippetFormMetaFields
+          id={id}
           formState={formState}
           errors={visibleErrors}
           isEditing={isEditing}
