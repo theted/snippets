@@ -65,6 +65,11 @@ module.exports = {
     }],
     // Runs of one-line members stay together.
     'lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
+    // A label names its control with htmlFor; airbnb also wants the control nested in it.
+    'jsx-a11y/label-has-associated-control': ['error', {
+      controlComponents: ['CodeEditor', 'GlassInput', 'GlassSelect', 'GlassTextarea', 'TagField'],
+      assert: 'htmlFor',
+    }],
     // `void promise` is how a promise is deliberately not awaited.
     'no-void': ['error', { allowAsStatement: true }],
     // Setting a property of an event or a DOM node is not reassigning the parameter.

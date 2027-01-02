@@ -131,6 +131,8 @@ const TagField = ({
 
       <ul id={listId} role="listbox" aria-label="Tags in use" className="tag-field__list" hidden={suggestions.length === 0}>
         {suggestions.map(({ tag, count }, index) => (
+          // The keyboard picks an option from the input, with aria-activedescendant.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events
           <li
             key={tag}
             id={`${listId}-${index}`}
