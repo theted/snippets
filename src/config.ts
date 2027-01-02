@@ -1,7 +1,5 @@
 export const ENVIRONMENT = import.meta.env.VITE_ENVIRONMENT ?? 'development';
 
-export const EXPERIMENTAL_BACKGROUND = import.meta.env.VITE_EXPERIMENTAL_BACKGROUND === 'true';
-
 export const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:3200';
 
 export const GOOGLE_AUTH_ENABLED = import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true';
@@ -135,14 +133,9 @@ export const THEMES = [
   'xcode',
   'xt256',
   'zenburn',
-
-  // hand-picked themes:
-  // [...]
 ];
 
 export const DEFAULT_THEME = 'vs2015';
-
-export const TRANSITION_TIME = 300;
 
 // ── Snippet stream layout ──────────────────────────────────────────────────────
 // 'stream'    — full-width cards stacked vertically (editorial feel)

@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { snippetKeys } from '../../hooks/react-query';
 import { formatNumber } from '../../utils/formatters';
 
-export const SNIPPET_STALE_MS = 30 * 60_000;
+const SNIPPET_STALE_MS = 30 * 60_000;
 
 export const formatUptime = (seconds: number): string => {
   const d = Math.floor(seconds / 86400);

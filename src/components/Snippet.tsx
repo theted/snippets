@@ -141,7 +141,6 @@ const Snippet: React.FC<Props> = ({
         highlighted={highlighted}
         label={(
           <Chip
-            size="sm"
             onClick={onFilterLanguage ? () => onFilterLanguage(language ?? 'plaintext') : undefined}
             title={onFilterLanguage ? `Show all ${languageLabel} snippets` : undefined}
           >

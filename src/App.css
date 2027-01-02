@@ -16,80 +16,6 @@
   gap: clamp(1.25rem, 2.5vw, 2rem);
 }
 
-.app-hero {
-  position: relative;
-  display: grid;
-  gap: 1.5rem;
-  max-width: 128rem;
-  padding-top: clamp(2.75rem, 8vw, 7rem);
-}
-
-.app-kicker {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.42em;
-  text-transform: uppercase;
-  text-shadow:
-    0 1px 1px oklch(0 0 0 / 0.48),
-    0 -1px 0 oklch(1 0 0 / 0.07);
-}
-
-.app-title {
-  margin: 0;
-  max-width: 10ch;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(4.25rem, 12vw, 9rem);
-  font-weight: 200;
-  line-height: 0.88;
-  letter-spacing: -0.08em;
-  text-wrap: balance;
-}
-
-.app-title span {
-  position: relative;
-  display: inline-block;
-  /* 1px sharp white raise (bevel) + soft blue ambient glow */
-  text-shadow:
-    0 1px 0 oklch(0.98 0.006 255 / 0.28),
-    0 0 52px oklch(0.72 0.18 244 / 0.14);
-}
-
-.app-title span::after {
-  content: '';
-  position: absolute;
-  left: 0.12em;
-  right: -0.04em;
-  bottom: 0.1em;
-  height: 0.18em;
-  border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    oklch(0.78 0.15 230 / 0.42),
-    oklch(0.66 0.17 245 / 0.08) 72%,
-    transparent
-  );
-  filter: blur(1px);
-  z-index: -1;
-}
-
-.app-subtitle {
-  margin: 0;
-  max-width: 42rem;
-  color: var(--color-text-muted);
-  font-size: clamp(1.02rem, 2vw, 1.3rem);
-  line-height: 1.9;
-}
-
-.app-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-top: 0.5rem;
-}
-
 .mobile-menu-panel {
   display: flex;
   flex-direction: column;
@@ -218,30 +144,6 @@
   }
 }
 
-/* Zoom + slide-up + fade — used for panel entrances.
-   Safe on .app-hero now that the modal uses createPortal
-   (portal renders at document.body, not inside .app-hero,
-   so .app-hero's transform no longer creates a containing
-   block for the modal's position:fixed overlay). */
-@keyframes zoomSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(36px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ── Sequence: bg orbs (0ms) → hero (80ms) → searchbar (360ms) → snippets (580ms+) */
-
-.app-hero {
-  animation: zoomSlideUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: 80ms;
-}
-
 .snippet-stream-item {
   animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--item-index, 0) * 55ms);
@@ -283,52 +185,9 @@
   animation: slideInFromLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animated {
-  animation-duration: 1s;
-  animation-fill-mode: both;
-}
-
-.animated.faster {
-  animation-duration: 500ms;
-}
-
-.fadeIn {
-  animation-name: fadeIn;
-}
-
-.fadeOut {
-  animation-name: fadeOut;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fadeOut {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
 @font-face {
   font-family: 'fontello';
-  src: url('./font/fontello.eot?71823067');
-  src:
-    url('./font/fontello.eot?71823067#iefix') format('embedded-opentype'),
-    url('./font/fontello.woff2?71823067') format('woff2'),
-    url('./font/fontello.woff?71823067') format('woff'),
-    url('./font/fontello.ttf?71823067') format('truetype'),
-    url('./font/fontello.svg?71823067#fontello') format('svg');
+  src: url('./font/fontello.woff2?71823067') format('woff2');
   font-weight: normal;
   font-style: normal;
 }
@@ -352,17 +211,8 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.icon-search:before {
-  content: '\e800';
-}
 .icon-plus:before {
   content: '\e801';
-}
-.icon-heart:before {
-  content: '\e802';
-}
-.icon-heart-empty:before {
-  content: '\e803';
 }
 .icon-star:before {
   content: '\e804';
@@ -370,35 +220,20 @@
 .icon-star-empty:before {
   content: '\e805';
 }
-.icon-user:before {
-  content: '\e806';
-}
 .icon-home:before {
   content: '\e807';
 }
 .icon-link:before {
   content: '\e808';
 }
-.icon-ok:before {
-  content: '\e809';
-}
 .icon-cog:before {
   content: '\e80a';
-}
-.icon-lock:before {
-  content: '\e80b';
 }
 .icon-cancel:before {
   content: '\e80c';
 }
 .icon-pencil:before {
   content: '\e80d';
-}
-.icon-wrench:before {
-  content: '\e80e';
-}
-.icon-trash-empty:before {
-  content: '\e80f';
 }
 .icon-code:before {
   content: '\f121';
@@ -709,7 +544,6 @@ kbd {
 /* navType === 'POP' adds .app--restore; the page content is      */
 /* already known so re-animating it looks like a jarring flash.  */
 
-.app--restore .app-hero,
 .app--restore .code-backdrop,
 .app--restore .snippet-stream-item,
 .app--restore .snippet-detail-enter {
