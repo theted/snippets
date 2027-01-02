@@ -97,7 +97,7 @@ class Glide extends Component<Props> {
 
   render() {
     const { children } = this.props;
-    return <div ref={this.root}>{children}</div>;
+    return <div ref={this.root} className="glide">{children}</div>;
   }
 }
 

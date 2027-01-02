@@ -62,3 +62,6 @@
   line-height: 1;
 }
 .page-head__back { font-size: 0.9375rem; }
+
+/* The wrapper takes the page's spacing between sections; the layout inside adds none of its own. */
+.glide > * { margin-top: 0; }
