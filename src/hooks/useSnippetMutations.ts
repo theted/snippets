@@ -10,11 +10,11 @@ type DeleteOptions = {
 
 type UpdateOptions = {
     /** Called immediately after the optimistic patch is applied (e.g. close the edit modal). */
-    onMutate?: () => void;
+    onMutate?: (saving: ISnippet) => void;
     /** Called after cache invalidation completes successfully. */
     onSuccess?: () => void;
-    /** Called after the optimistic rollback, with what was being saved. */
-    onError?: (attempted: ISnippet) => void;
+    /** Called after the optimistic rollback, with what was being saved and why it failed. */
+    onError?: (attempted: ISnippet, error: Error) => void;
 };
 
 /**
@@ -50,13 +50,13 @@ export const useUpdateSnippetMutation = (options?: UpdateOptions) => {
         mutationFn: (data) => update<ISnippet, ISnippet>(`snippets/${data.id}`, data),
         onMutate: async (updated) => {
             const snapshot = await snapshotAndPatchSnippet(queryClient, updated);
-            options?.onMutate?.();
+            options?.onMutate?.(updated);
             return snapshot;
         },
-        onError: (_error, updated, context) => {
+        onError: (error, updated, context) => {
             restoreSnippetLists(queryClient, context?.lists);
             if (context?.detail) restoreSnippetDetail(queryClient, context.detail);
-            options?.onError?.(updated);
+            options?.onError?.(updated, error);
         },
         onSuccess: async () => {
             await invalidateSnippetQueries(queryClient);

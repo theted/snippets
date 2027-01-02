@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSnippet } from '../hooks/react-query';
 import useLastValue from '../hooks/useLastValue';
 import { useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
@@ -12,30 +12,41 @@ type Props = {
   onSnippetIdChange: (id: SnippetId | null) => void;
 };
 
+/** A save that did not go through, with what it was trying to store. */
+type FailedSave = { snippet: Snippet; message: string };
+
 /**
  * Edits one snippet. The dialog closes as soon as you save, and comes back with
- * what you typed if the save fails.
+ * what you typed if the save fails. If another snippet is being edited by then,
+ * it waits for that one to be closed.
  */
 const SnippetEditor = ({ snippetId, onSnippetIdChange }: Props) => {
   const { data: snippet, error: loadError } = useSnippet(snippetId);
-  // What a failed save was trying to store: the form keeps it until it is closed.
-  const [draft, setDraft] = useState<Snippet | null>(null);
-  const { mutate, error: saveError, reset } = useUpdateSnippetMutation({
-    onMutate: () => {
-      setDraft(null);
+  const [failed, setFailed] = useState<FailedSave[]>([]);
+  const forget = (id: SnippetId) => setFailed((saves) => saves.filter((save) => save.snippet.id !== id));
+  const { mutate } = useUpdateSnippetMutation({
+    onMutate: (saving) => {
+      forget(saving.id);
       onSnippetIdChange(null);
     },
-    onError: (attempted) => {
-      setDraft(attempted);
-      onSnippetIdChange(attempted.id);
+    onError: (attempted, error) => {
+      forget(attempted.id);
+      setFailed((saves) => [...saves, { snippet: attempted, message: error.message }]);
     },
   });
-  const open = snippetId !== null && !loadError;
-  const values = useLastValue(open ? draft ?? snippet : null);
+  const draft = failed.find((save) => save.snippet.id === snippetId);
+  const open = snippetId !== null && (draft !== undefined || !loadError);
+  const values = useLastValue(open ? draft?.snippet ?? snippet : null);
 
+  const waiting = failed[0]?.snippet.id;
+  useEffect(() => {
+    if (snippetId === null && waiting !== undefined) onSnippetIdChange(waiting);
+  }, [snippetId, waiting, onSnippetIdChange]);
+
+  // Only what was on screen is dropped. The dialog can report its closing late, when a save that
+  // failed at once has already put a new draft in its place.
   const close = () => {
-    setDraft(null);
-    reset();
+    setFailed((saves) => saves.filter((save) => save !== draft));
     onSnippetIdChange(null);
   };
 
@@ -51,13 +62,13 @@ const SnippetEditor = ({ snippetId, onSnippetIdChange }: Props) => {
           open={open}
           isEditing
           defaultValues={open && !draft && !snippet ? null : values}
-          error={saveError && `Save failed: ${saveError.message}`}
+          error={draft && `Save failed: ${draft.message}`}
           onSubmit={save}
           onClose={close}
         />
       )}
       <ErrorToast
-        message={snippetId !== null && loadError ? `Could not load snippet: ${loadError.message}` : null}
+        message={snippetId !== null && !open && loadError ? `Could not load snippet: ${loadError.message}` : null}
         onDismiss={() => onSnippetIdChange(null)}
       />
     </>
