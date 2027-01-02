@@ -35,8 +35,6 @@ class MockIntersectionObserver {
   observe    = vi.fn();
   unobserve  = vi.fn();
   disconnect = vi.fn();
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor(_cb: IntersectionObserverCallback, _opts?: IntersectionObserverInit) {}
 }
 Object.defineProperty(globalThis, 'IntersectionObserver', {
   writable: true, configurable: true, value: MockIntersectionObserver,
@@ -47,8 +45,6 @@ class MockResizeObserver {
   observe    = vi.fn();
   unobserve  = vi.fn();
   disconnect = vi.fn();
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor(_cb: ResizeObserverCallback) {}
 }
 Object.defineProperty(globalThis, 'ResizeObserver', {
   writable: true, configurable: true, value: MockResizeObserver,

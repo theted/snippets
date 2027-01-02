@@ -13,7 +13,6 @@ import StatsTile from './stats/StatsTile';
 import StatsTileGrid from './stats/StatsTileGrid';
 import {
   formatCacheAge,
-  formatDate,
   formatLines,
   formatUptime,
   getCachedQueryCount,

@@ -1,4 +1,4 @@
-import React, { act, type ComponentProps } from 'react';
+import { act, type ComponentProps } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';

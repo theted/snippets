@@ -101,6 +101,8 @@ module.exports = {
         '@typescript-eslint/no-use-before-define': 'error',
         'no-shadow': 'off',
         '@typescript-eslint/no-shadow': 'error',
+        // `const { cursor, ...filter } = options` is how a property is left out.
+        '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
         'no-useless-constructor': 'off',
         '@typescript-eslint/no-useless-constructor': 'error',
         'no-empty-function': 'off',
