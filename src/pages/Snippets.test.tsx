@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
@@ -7,19 +6,6 @@ import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
 import Snippets, { _resetSnippetsLoaded } from './Snippets';
 import * as api from '../utils/api';
-
-vi.mock('../components/CodeEditor', () => ({
-  default: ({
-    id, value, onChange, placeholder,
-  }: {
-    id?: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  }) => React.createElement('textarea', {
-    id,
-    value,
-    placeholder,
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
-  }),
-}));
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 

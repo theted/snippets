@@ -8,19 +8,6 @@ import * as api from '../utils/api';
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
-vi.mock('./CodeEditor', () => ({
-  default: ({
-    id, value, onChange, placeholder,
-  }: {
-    id?: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  }) => React.createElement('textarea', {
-    id,
-    value,
-    placeholder,
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
-  }),
-}));
-
 const facets = {
   total: 9,
   languages: [{ language: 'css', count: 9 }],
