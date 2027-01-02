@@ -4,6 +4,7 @@ import {
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Snippet as SnippetRecord, SnippetId } from '../types';
+import Glide from '../components/Glide';
 import Finder, { type FinderHandle } from '../components/Finder';
 import { SearchWordsContext } from '../components/code/useSearchHits';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -48,6 +49,8 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const [editingId, setEditingId] = useState<SnippetId | null>(null);
   const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
   const isMobile = useMediaQuery('(max-width: 767px)');
+  // One column is all a phone has room for.
+  const shownLayout = isMobile ? 'stream' : layout;
 
   const language = initialLanguage ?? null;
   const {
@@ -141,21 +144,23 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
 
       {snippets.length > 0 ? (
         <SearchWordsContext.Provider value={markedWords}>
-          <SnippetLayouts
-            snippets={snippets}
-            layout={isMobile ? 'stream' : layout}
-            actions={{
-              theme,
-              isFavorite,
-              onDelete: removeSnippet,
-              onEdit: setEditingId,
-              onToggleFavorite: toggleFavorite,
-              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
-              prefetch,
-              tagUrl,
-              activeTags: tags,
-            }}
-          />
+          <Glide watch={`${shownLayout}:${snippets.map(({ id }) => id).join()}`}>
+            <SnippetLayouts
+              snippets={snippets}
+              layout={shownLayout}
+              actions={{
+                theme,
+                isFavorite,
+                onDelete: removeSnippet,
+                onEdit: setEditingId,
+                onToggleFavorite: toggleFavorite,
+                onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
+                prefetch,
+                tagUrl,
+                activeTags: tags,
+              }}
+            />
+          </Glide>
         </SearchWordsContext.Provider>
       ) : (
         <EmptyResults

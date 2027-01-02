@@ -9,6 +9,7 @@ import { listSnippets, useSnippets } from '../hooks/react-query';
 import type { SnippetId } from '../types';
 import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
 import Snippet from '../components/Snippet';
+import Glide from '../components/Glide';
 import SnippetEditor from '../components/SnippetEditor';
 import SpinFigure from '../components/SpinFigure';
 import ErrorToast from '../components/ErrorToast';
@@ -55,37 +56,40 @@ const Favorites = () => {
               </p>
             </div>
           ) : (
-            <div
-              className={autoSize ? 'flex flex-wrap items-start gap-8 md:gap-10' : 'flex flex-col gap-14 md:gap-20'}
-            >
-              {favoriteSnippets.map((snippet, index) => (
-                <div
-                  key={snippet.id}
-                  className="snippet-stream-item"
-                  style={autoSize ? {
-                    '--item-index': index,
-                    width: `min(${computeCardWidth(snippet.content)}px, 100%)`,
-                    flexShrink: 0,
-                    transition: `width 0.5s cubic-bezier(0.4,0,0.2,1) ${index * 22}ms`,
-                  } as CSSProperties : { '--item-index': index } as CSSProperties}
-                >
-                  <Snippet
-                    id={snippet.id}
-                    title={snippet.title}
-                    description={snippet.description}
-                    content={snippet.content}
-                    language={snippet.language}
-                    tags={snippet.tags}
-                    userId={snippet.userId}
-                    onDelete={(id) => removeSnippet(id)}
-                    onEdit={setEditingId}
-                    theme={theme}
-                    isFavorite={isFavorite(snippet.id)}
-                    onToggleFavorite={toggleFavorite}
-                  />
-                </div>
-              ))}
-            </div>
+            <Glide watch={favoriteSnippets.map(({ id }) => id).join()}>
+              <div
+                className={autoSize ? 'flex flex-wrap items-start gap-8 md:gap-10' : 'flex flex-col gap-14 md:gap-20'}
+              >
+                {favoriteSnippets.map((snippet, index) => (
+                  <div
+                    key={snippet.id}
+                    data-glide={snippet.id}
+                    className="snippet-stream-item"
+                    style={autoSize ? {
+                      '--item-index': index,
+                      width: `min(${computeCardWidth(snippet.content)}px, 100%)`,
+                      flexShrink: 0,
+                      transition: `width 0.5s cubic-bezier(0.4,0,0.2,1) ${index * 22}ms`,
+                    } as CSSProperties : { '--item-index': index } as CSSProperties}
+                  >
+                    <Snippet
+                      id={snippet.id}
+                      title={snippet.title}
+                      description={snippet.description}
+                      content={snippet.content}
+                      language={snippet.language}
+                      tags={snippet.tags}
+                      userId={snippet.userId}
+                      onDelete={(id) => removeSnippet(id)}
+                      onEdit={setEditingId}
+                      theme={theme}
+                      isFavorite={isFavorite(snippet.id)}
+                      onToggleFavorite={toggleFavorite}
+                    />
+                  </div>
+                ))}
+              </div>
+            </Glide>
           )}
           {list.hasNextPage && (
             <LoadMore

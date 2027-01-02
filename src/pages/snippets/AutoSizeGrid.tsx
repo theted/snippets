@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Snippet as SnippetRecord } from '../../types';
 import SnippetCard from './SnippetCard';
 import {
@@ -16,7 +16,8 @@ const AutoSizeGrid = ({ snippets }: { snippets: SnippetRecord[] }) => {
   const [containerWidth, setContainerWidth] = useState(0);
   const [itemHeights, setItemHeights] = useState<number[]>([]);
 
-  useEffect(() => {
+  // Before paint, so that a rearranged grid is never seen unplaced.
+  useLayoutEffect(() => {
     const container = containerRef.current;
 
     if (!container) {
@@ -36,7 +37,7 @@ const AutoSizeGrid = ({ snippets }: { snippets: SnippetRecord[] }) => {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Filtering shortens the list: drop refs to cards that are gone.
     itemRefs.current.length = snippets.length;
 
@@ -108,7 +109,6 @@ const AutoSizeGrid = ({ snippets }: { snippets: SnippetRecord[] }) => {
                 top: position?.top ?? 0,
                 width: `min(${width}px, 100%)`,
                 opacity: position ? 1 : 0,
-                transition: position ? 'opacity 0.35s ease' : 'none',
               } as CSSProperties
             }
           />
