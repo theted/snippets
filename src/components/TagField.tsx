@@ -79,7 +79,8 @@ const TagField = ({
       const places = suggestions.length + 1;
       setActive(((active + 1 + step + places) % places) - 1);
     } else if (event.key === 'Escape' && suggestions.length > 0) {
-      // Only the suggestions close, not the whole form.
+      // Only the suggestions close, not the dialog around the form.
+      event.preventDefault();
       event.stopPropagation();
       close();
     } else if (event.key === 'Backspace' && !text && tags.length > 0) {

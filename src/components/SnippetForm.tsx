@@ -1,5 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { GlassPanel } from 'glass-design-system';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import CodeEditor from './CodeEditor';
 import SnippetFormFieldError from './SnippetFormFieldError';
 import SnippetFormMetaFields from './SnippetFormMetaFields';
@@ -18,6 +17,8 @@ type Props = {
   defaultValues?: Partial<SnippetFormValues>;
   isEditing?: boolean;
   focusContent?: boolean;
+  /** Why the last save failed. */
+  error?: string | null;
   onSubmit: (values: SnippetFormValues) => void;
   closeModal: () => void;
 };
@@ -26,6 +27,7 @@ const SnippetForm = ({
   defaultValues,
   isEditing = false,
   focusContent = false,
+  error,
   onSubmit,
   closeModal,
 }: Props) => {
@@ -90,28 +92,15 @@ const SnippetForm = ({
     }
   };
 
-  useEffect(() => {
-    setFormState({ ...EMPTY_FORM_STATE, ...defaultValues });
-    setTouched({});
-    setSubmitAttempted(false);
-  }, [defaultValues]);
-
   return (
-    <GlassPanel
-      padding="none"
-      as="form"
-      onSubmit={handleFormSubmit}
-      onKeyDown={handleFormKeyDown}
-      intensity="strong"
-      glow
-      className="rounded-[2.4rem] relative z-30 w-full p-8 md:p-12 lg:p-14"
-      style={{
-        background:
-          'linear-gradient(160deg, oklch(0.19 0.024 254 / 0.68), oklch(0.15 0.018 255 / 0.72))',
-      }}
-    >
+    <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown}>
       <div className={snippetFormClasses.grid}>
-        <div className={snippetFormClasses.codeCol}>
+        {/* Holds the dialog's first focus for the editor, which is not there yet. A field
+            focused in the meantime would count as left empty. */}
+        <div
+          className={`${snippetFormClasses.codeCol} outline-none`}
+          {...(focusContent && { tabIndex: -1, 'data-autofocus': true })}
+        >
           <label className={snippetFormClasses.label} htmlFor="snippet-content">
             Code
           </label>
@@ -137,6 +126,7 @@ const SnippetForm = ({
           formState={formState}
           errors={visibleErrors}
           isEditing={isEditing}
+          error={error}
           onInputChange={handleInputChange}
           onTagsChange={handleTagsChange}
           tagText={tagText}
@@ -145,7 +135,7 @@ const SnippetForm = ({
           closeModal={closeModal}
         />
       </div>
-    </GlassPanel>
+    </form>
   );
 };
 

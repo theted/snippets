@@ -9,10 +9,12 @@ type Props = {
   name: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** Where the dialog starts. */
+  autoFocus?: boolean;
 };
 
 /** One setting: what it does on the left, its switch on the right. */
-const PreferenceRow = ({ kicker, title, children, name, checked, onChange }: Props) => {
+const PreferenceRow = ({ kicker, title, children, name, checked, onChange, autoFocus }: Props) => {
   const id = useId();
 
   return (
@@ -39,6 +41,7 @@ const PreferenceRow = ({ kicker, title, children, name, checked, onChange }: Pro
         onChange={onChange}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-text`}
+        data-autofocus={autoFocus || undefined}
       />
     </GlassPanel>
   );

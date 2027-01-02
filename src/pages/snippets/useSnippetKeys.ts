@@ -18,7 +18,7 @@ const useSnippetKeys = (focusSearch: () => void) => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // The search field handles its own arrows before the event gets here.
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (isTypingElement(document.activeElement) || document.body.classList.contains('dialog-open')) return;
+      if (isTypingElement(document.activeElement) || document.querySelector('dialog[open]')) return;
 
       const card = document.activeElement?.closest('[data-snippet-card]') ?? null;
       const current = cardLinks().findIndex((link) => card?.contains(link));

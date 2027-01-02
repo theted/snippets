@@ -1,8 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { ThemeContext } from '../contexts/themeContext';
 import { THEMES } from '../config';
-import Modal from '../components/Modal';
-import { GlassPanel, GlassDivider, GlassSelect, GlassButton } from 'glass-design-system';
+import { GlassPanel, GlassDialog, GlassSelect, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import PreferenceRow from './preferences/PreferenceRow';
 
@@ -15,42 +14,20 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
   const { showLineNumbers, setLineNumbers, setTheme, theme, autoSize, setAutoSize, showBackground, setShowBackground, wrapLines, setWrapLines } = useContext(ThemeContext);
   const [showPreferences, setShowPreferences] = useState(false);
 
-  const closePreferences = () => setShowPreferences(false);
-
-  if (!showPreferences) {
-    return (
+  return (
+    <>
       <GlassButton size={size} className={className} onClick={() => setShowPreferences(true)}>
         <Icon name="cog" />
         <span>Preferences</span>
       </GlassButton>
-    );
-  }
-
-  return (
-    <Modal closeModal={closePreferences}>
-      <GlassPanel
-        radius="sheet"
-        padding={1.2}
-        intensity="strong"
-        glow
-        className="w-full"
-      >
-        {/* Header */}
-        <div className="relative z-10 mb-8">
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.36em] text-[var(--color-text-subtle)]">
-            Settings
-          </p>
-          <h2 className="mt-2 font-[var(--font-display)] text-4xl font-[250] tracking-[-0.055em] text-[var(--color-text)] md:text-5xl [text-shadow:0_1px_0_oklch(1_0_0_/_0.12),0_2px_16px_oklch(0_0_0_/_0.28)]">
-            Preferences
-          </h2>
-        </div>
-
+      <GlassDialog open={showPreferences} onClose={() => setShowPreferences(false)} title="Preferences" size="lg">
         <div className="relative z-10 space-y-4">
 
           <PreferenceRow
             kicker="Code Display"
             title="Show line numbers"
             name="showLineNumbers"
+            autoFocus
             checked={showLineNumbers}
             onChange={setLineNumbers}
           >
@@ -114,17 +91,9 @@ const Preferences: React.FC<Props> = ({ size = 'md', className }) => {
             </div>
           </GlassPanel>
 
-          <GlassDivider className="my-2" />
-
-          {/* Actions */}
-          <div className="relative z-10 flex justify-end pt-2">
-            <GlassButton size="lg" onClick={closePreferences}>
-              Close
-            </GlassButton>
-          </div>
         </div>
-      </GlassPanel>
-    </Modal>
+      </GlassDialog>
+    </>
   );
 };
 

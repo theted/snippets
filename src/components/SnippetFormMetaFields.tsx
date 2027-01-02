@@ -17,6 +17,7 @@ type Props = {
   formState: SnippetFormValues;
   errors: SnippetFormErrors;
   isEditing: boolean;
+  error?: string | null;
   onInputChange: (event: InputChangeEvent) => void;
   onTagsChange: (tags: string[]) => void;
   tagText: string;
@@ -29,6 +30,7 @@ const SnippetFormMetaFields = ({
   formState,
   errors,
   isEditing,
+  error,
   onInputChange,
   onTagsChange,
   tagText,
@@ -40,16 +42,6 @@ const SnippetFormMetaFields = ({
 
   return (
     <div className={snippetFormClasses.metaCol}>
-      <div className={snippetFormClasses.header}>
-        <p className={snippetFormClasses.kicker}>
-          {isEditing ? 'Refine The Draft' : 'Add To The Library'}
-        </p>
-        <h1 className={snippetFormClasses.title}>{isEditing ? 'Edit' : 'Create'} snippet</h1>
-        <p className={snippetFormClasses.intro}>
-          Keep titles crisp and let the code block carry the story.
-        </p>
-      </div>
-
       <div className={snippetFormClasses.fieldGroup}>
         <label className={snippetFormClasses.label} htmlFor="snippet-title">
           Title
@@ -117,6 +109,8 @@ const SnippetFormMetaFields = ({
         />
         <SnippetFormFieldError message={errors.tags} />
       </div>
+
+      {error && <SnippetFormFieldError message={error} />}
 
       <div className={snippetFormClasses.actions}>
         <GlassButton size="lg" variant="primary" type="submit" className="min-w-[10rem] justify-center">

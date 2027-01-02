@@ -3,7 +3,6 @@ import type { NavigateFunction } from 'react-router-dom';
 import type { SnippetId } from '../../types';
 import { getLastList } from '../../utils/scrollMemory';
 import {
-  animateElement,
   consumeNavDirection,
   getEnterClassForDirection,
   isTypingElement,
@@ -47,20 +46,13 @@ const useSnippetPageNavigation = ({
   );
 
   const navigateTo = useCallback(
-    async (targetId: SnippetId, direction: NavDirection) => {
+    (targetId: SnippetId, direction: NavDirection) => {
       if (isEditing || navigatingRef.current) {
         return;
       }
 
       navigatingRef.current = true;
       setSnippetNavDirection(direction);
-
-      await animateElement(contentRef.current, {
-        opacity: 0,
-        x: direction === 'next' ? -40 : 40,
-        duration: 0.12,
-        ease: 'power2.in',
-      });
 
       startTransition(() => {
         navigate(`/snippets/${targetId}`);
@@ -69,19 +61,12 @@ const useSnippetPageNavigation = ({
     [isEditing, navigate, startTransition],
   );
 
-  const navigateBack = useCallback(async () => {
+  const navigateBack = useCallback(() => {
     if (isEditing || navigatingRef.current) {
       return;
     }
 
     navigatingRef.current = true;
-
-    await animateElement(contentRef.current, {
-      opacity: 0,
-      y: 20,
-      duration: 0.1,
-      ease: 'power2.in',
-    });
 
     startTransition(() => {
       setHomeRestoreFlag();
@@ -115,21 +100,21 @@ const useSnippetPageNavigation = ({
       }
 
       // Alt+arrow is the browser's back and forward.
-      if (event.altKey || event.metaKey || event.ctrlKey || document.body.classList.contains('dialog-open')) {
+      if (event.altKey || event.metaKey || event.ctrlKey || document.querySelector('dialog[open]')) {
         return;
       }
 
       if (event.key === 'Escape' && !isEditing) {
-        void navigateBack();
+        navigateBack();
         return;
       }
 
       if (event.key === 'ArrowRight' && nextId !== null) {
-        void navigateTo(nextId, 'next');
+        navigateTo(nextId, 'next');
       }
 
       if (event.key === 'ArrowLeft' && prevId !== null) {
-        void navigateTo(prevId, 'prev');
+        navigateTo(prevId, 'prev');
       }
     };
 

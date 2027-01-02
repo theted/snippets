@@ -4,17 +4,15 @@ import { Link } from 'react-router-dom';
 import { GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import Kicker from '../components/Kicker';
-import { gsap } from 'gsap';
 import { ThemeContext } from '../contexts/themeContext';
 import { useFavorites } from '../hooks/useFavorites';
 import { listSnippets, useSnippets } from '../hooks/react-query';
-import { Snippet as ISnippet, SnippetFormValues, SnippetId } from '../types';
-import { useDeleteSnippetMutation, useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
+import type { SnippetId } from '../types';
+import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
 import Snippet from '../components/Snippet';
-import SnippetForm from '../components/SnippetForm';
-import Modal from '../components/Modal';
+import SnippetEditor from '../components/SnippetEditor';
 import { SpinFigure } from '../components/Spinner';
-import Toast from '../components/Toast';
+import ErrorToast from '../components/ErrorToast';
 import { computeCardWidth } from '../utils/snippetLayout';
 import LoadMore from './snippets/LoadMore';
 
@@ -27,9 +25,7 @@ const Favorites: React.FC = () => {
   const { theme, autoSize } = useContext(ThemeContext);
   const gridRef = useRef<HTMLDivElement>(null);
   const { favorites, isFavorite, toggle: toggleFavorite } = useFavorites();
-  const [editingSnippet, setEditingSnippet] = useState<ISnippet | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<SnippetId | null>(null);
 
   // Asked for once: taking a star away hides that one without loading the rest again.
   const [ids] = useState(favorites);
@@ -37,26 +33,7 @@ const Favorites: React.FC = () => {
   const isPending = ids.length > 0 && list.isPending;
   const favoriteSnippets = listSnippets(list.data).filter(({ id }) => isFavorite(id));
 
-  const { mutate: removeSnippet } = useDeleteSnippetMutation({
-    onError: () => setDeleteError('Delete failed — snippet was restored'),
-  });
-  const { mutate: updateSnippetMutation } = useUpdateSnippetMutation({
-    onMutate: () => setEditingSnippet(null),
-    onError: (attempted) => {
-      setEditingSnippet(attempted);
-      setUpdateError('Save failed. Your edits are still in the form.');
-    },
-  });
-
-  const handleEdit = (id: SnippetId) => {
-    const snippet = favoriteSnippets.find((favorite) => favorite.id === id) ?? null;
-    setEditingSnippet(snippet);
-  };
-
-  const handleUpdate = (formValues: SnippetFormValues) => {
-    if (!editingSnippet) return;
-    updateSnippetMutation({ ...editingSnippet, ...formValues });
-  };
+  const { mutate: removeSnippet, error: deleteError, reset: resetDelete } = useDeleteSnippetMutation();
 
   return (
     <div className="App">
@@ -117,7 +94,7 @@ const Favorites: React.FC = () => {
                     tags={snippet.tags}
                     userId={snippet.userId}
                     onDelete={(id) => removeSnippet(id)}
-                    onEdit={handleEdit}
+                    onEdit={setEditingId}
                     theme={theme}
                     isFavorite={isFavorite(snippet.id)}
                     onToggleFavorite={toggleFavorite}
@@ -138,23 +115,12 @@ const Favorites: React.FC = () => {
         </div>
       </div>
 
-      {editingSnippet && (
-        <Modal closeModal={() => setEditingSnippet(null)}>
-          <SnippetForm
-            defaultValues={editingSnippet}
-            isEditing
-            onSubmit={handleUpdate}
-            closeModal={() => setEditingSnippet(null)}
-          />
-        </Modal>
-      )}
+      <SnippetEditor snippetId={editingId} onSnippetIdChange={setEditingId} />
 
-      {deleteError && (
-        <Toast variant="error" message={deleteError} onDismiss={() => setDeleteError(null)} />
-      )}
-      {updateError && (
-        <Toast variant="error" message={updateError} onDismiss={() => setUpdateError(null)} />
-      )}
+      <ErrorToast
+        message={deleteError && 'Delete failed — snippet was restored'}
+        onDismiss={resetDelete}
+      />
     </div>
   );
 };

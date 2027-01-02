@@ -9,14 +9,6 @@ import LanguagePage from './LanguagePage';
 import { _resetSnippetsLoaded } from './Snippets';
 import * as api from '../utils/api';
 
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn(),
-    timeline: vi.fn(() => ({ fromTo: vi.fn(), to: vi.fn(), call: vi.fn(), kill: vi.fn() })),
-  },
-}));
-
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
 const mockSnippets = [

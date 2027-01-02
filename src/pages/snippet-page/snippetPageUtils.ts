@@ -1,4 +1,3 @@
-import { gsap } from 'gsap';
 import { computeCardWidth } from '../../utils/snippetLayout';
 
 export type NavDirection = 'prev' | 'next';
@@ -46,27 +45,6 @@ export const isTypingElement = (activeElement: Element | null) =>
   activeElement instanceof HTMLTextAreaElement ||
   activeElement instanceof HTMLSelectElement ||
   (activeElement instanceof HTMLElement && activeElement.isContentEditable);
-
-export const animateElement = async (
-  element: HTMLElement | null,
-  vars: gsap.TweenVars,
-): Promise<void> =>
-  new Promise((resolve) => {
-    if (!element) {
-      resolve();
-      return;
-    }
-
-    const originalOnComplete = vars.onComplete;
-
-    gsap.to(element, {
-      ...vars,
-      onComplete: () => {
-        originalOnComplete?.();
-        resolve();
-      },
-    });
-  });
 
 export const getSnippetDetailWidth = (content: string) =>
   `clamp(50%, ${computeCardWidth(content)}px, 100%)`;

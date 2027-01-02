@@ -1,102 +1,32 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
 
-// gsap.to fires onComplete immediately.
-// gsap.fromTo applies the destination opacity so the card is visible.
-// timeline({ onComplete }) calls onComplete immediately so dismiss resolves.
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn((el: HTMLElement, _from: unknown, to: Record<string, unknown> = {}) => {
-      if (el instanceof HTMLElement && to.opacity != null) {
-        el.style.opacity = String(to.opacity);
-      }
-    }),
-    timeline: vi.fn((opts?: { onComplete?: () => void }) => {
-      const tl = {
-        to: vi.fn().mockReturnThis(),
-        kill: vi.fn(),
-      };
-      // Call onComplete after the next microtask so chained .to() calls
-      // have already been registered before the timeline "completes".
-      if (opts?.onComplete) {
-        Promise.resolve().then(opts.onComplete);
-      }
-      return tl;
-    }),
-  },
-}));
+const renderDialog = (props: Partial<{ onConfirm: () => void; onCancel: () => void }> = {}) => render(
+  <DeleteConfirmDialog open onConfirm={vi.fn()} onCancel={vi.fn()} {...props} />,
+);
 
-const renderDialog = (props: Partial<React.ComponentProps<typeof DeleteConfirmDialog>> = {}) => {
-  return render(
-    <DeleteConfirmDialog
-      onConfirm={vi.fn()}
-      onCancel={vi.fn()}
-      {...props}
-    />,
-  );
-};
-
-// ── Rendering ──────────────────────────────────────────────────────────────────
-
-test('renders the alertdialog with the expected heading', () => {
+test('asks, as a dialog named by the question, with focus on the way out', () => {
   renderDialog();
-  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-  expect(screen.getByText(/delete this snippet/i)).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: /delete this snippet/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
 });
 
-test('renders confirm and cancel buttons', () => {
-  renderDialog();
-  expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
-});
-
-// ── Confirm ────────────────────────────────────────────────────────────────────
-
-test('calls onConfirm when the delete button is clicked', async () => {
+test('calls onConfirm for Delete', async () => {
   const onConfirm = vi.fn();
-  const user = userEvent.setup();
   renderDialog({ onConfirm });
-  await user.click(screen.getByRole('button', { name: /delete/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
-// ── Cancel ─────────────────────────────────────────────────────────────────────
-
-test('calls onCancel when the cancel button is clicked', async () => {
+test('calls onCancel for Cancel, the close button and Escape', async () => {
   const onCancel = vi.fn();
-  const user = userEvent.setup();
   renderDialog({ onCancel });
-  await user.click(screen.getByRole('button', { name: /cancel/i }));
-  // onCancel is called via the GSAP timeline's onComplete
-  await vi.waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
-});
 
-test('calls onCancel when the backdrop scrim is clicked', async () => {
-  const onCancel = vi.fn();
-  const user = userEvent.setup();
-  render(<DeleteConfirmDialog onConfirm={vi.fn()} onCancel={onCancel} />);
-  // The backdrop is the fixed inset-0 div behind the dialog card (z-40)
-  const backdrop = document.querySelector('.fixed.inset-0.z-40') as HTMLElement;
-  await user.click(backdrop);
-  await vi.waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
-});
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+  // The browser turns Escape on a modal dialog into this event.
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
 
-test('calls onCancel when Escape is pressed', async () => {
-  const onCancel = vi.fn();
-  const user = userEvent.setup();
-  renderDialog({ onCancel });
-  await user.keyboard('{Escape}');
-  await vi.waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
-});
-
-// ── Body class ─────────────────────────────────────────────────────────────────
-
-test('adds dialog-open to document.body while mounted', () => {
-  const { unmount } = renderDialog();
-  expect(document.body.classList.contains('dialog-open')).toBe(true);
-  unmount();
-  expect(document.body.classList.contains('dialog-open')).toBe(false);
+  expect(onCancel).toHaveBeenCalledTimes(3);
 });

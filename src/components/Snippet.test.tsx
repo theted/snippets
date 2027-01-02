@@ -7,21 +7,6 @@ import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
 import Snippet from './Snippet';
 
-// gsap.to must invoke onComplete so delete callback fires in tests.
-// gsap.fromTo must apply the destination opacity so the dialog card is
-// visible — userEvent refuses to click elements with opacity:0.
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn((el: Element, _from: unknown, to: Record<string, unknown> = {}) => {
-      if (el instanceof HTMLElement && to.opacity != null) {
-        (el as HTMLElement).style.opacity = String(to.opacity);
-      }
-    }),
-    timeline: vi.fn(() => ({ to: vi.fn(), fromTo: vi.fn(), call: vi.fn(), kill: vi.fn() })),
-  },
-}));
-
 type SnippetProps = ComponentProps<typeof Snippet>;
 
 const defaultProps: SnippetProps = {
@@ -74,7 +59,7 @@ test('calls onDelete with the snippet id when delete is clicked', async () => {
   renderSnippet({ onDelete });
   await user.click(screen.getByRole('button', { name: /delete/i }));
   // Confirm in the dialog that appears
-  const dialog = screen.getByRole('alertdialog');
+  const dialog = screen.getByRole('dialog', { name: /delete this snippet/i });
   await user.click(within(dialog).getByRole('button', { name: /delete/i }));
   await waitFor(() => expect(onDelete).toHaveBeenCalledWith(1));
 });
