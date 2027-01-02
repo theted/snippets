@@ -164,7 +164,11 @@ const Snippet: React.FC<Props> = ({
               className="code-button"
               data-action="save"
               data-saved={isFavorite}
-              onClick={() => onToggleFavorite(id)}
+              onClick={(event) => {
+                // The star answers a press, not a page that loads with it already lit.
+                event.currentTarget.dataset.pressed = '';
+                onToggleFavorite(id);
+              }}
             >
               <Icon name={isFavorite ? 'star' : 'star-empty'} />
               {isFavorite ? 'Saved' : 'Save'}

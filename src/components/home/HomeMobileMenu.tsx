@@ -25,8 +25,9 @@ const HomeMobileMenu = () => {
           'absolute left-0 top-full mt-2 z-50 w-64',
           'transition-all duration-200 ease-out origin-top-left',
           isOpen
-            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-            : 'opacity-0 -translate-y-2 scale-95 pointer-events-none',
+            ? 'visible opacity-100 translate-y-0 scale-100'
+            // Invisible, not only see-through: its buttons must not be reachable by Tab.
+            : 'invisible opacity-0 -translate-y-2 scale-95',
         ].join(' ')}
       >
         <div className="glass glass--strong mobile-menu-panel">

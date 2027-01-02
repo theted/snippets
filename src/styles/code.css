@@ -50,7 +50,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, scale 100ms ease;
 }
 
 .code-button:hover {
