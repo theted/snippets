@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import { z } from 'zod';
 import { SNIPPET_LIMITS, Snippet } from '../../src/types';
 import { normalizeTags } from '../../src/utils/tags';
@@ -96,7 +96,7 @@ export const registerSnippetRoutes = async (
   app: FastifyInstance,
   store: SnippetStore,
   cache: SnippetCache,
-  requireUser: preHandlerHookHandler,
+  requireUser: preHandlerAsyncHookHandler,
 ) => {
   /**
    * Loads a snippet the current user may modify, or sends 404/403.

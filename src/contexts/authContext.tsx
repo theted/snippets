@@ -119,8 +119,8 @@ export const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
     } catch (signInError) {
       setUser(null);
       writeStoredUser(null);
+      // Not thrown on: Google's button has nothing to do with it, and `error` is what is shown.
       setError(signInError instanceof Error ? signInError.message : 'Google sign-in failed.');
-      throw signInError;
     } finally {
       setIsLoading(false);
     }

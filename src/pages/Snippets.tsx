@@ -97,7 +97,8 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   }, [search, navigationType]);
 
   const prefetch = useCallback((id: SnippetId) => {
-    queryClient.prefetchQuery({
+    // Never rejects: a failure is kept in the cache for the page that asks.
+    void queryClient.prefetchQuery({
       queryKey: snippetKeys.detail(id),
       queryFn: () => get<SnippetRecord>(`snippets/${id}`),
       staleTime: 60_000,

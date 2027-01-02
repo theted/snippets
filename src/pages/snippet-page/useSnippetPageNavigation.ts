@@ -81,7 +81,12 @@ const useSnippetPageNavigation = ({
   }, [isEditing, navigate]);
 
   const copyLink = useCallback(async () => {
-    await navigator.clipboard.writeText(window.location.href);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      // No clipboard over plain HTTP, or permission refused. The address bar still has the link.
+      return;
+    }
     setLinkCopied(true);
 
     if (linkResetTimeoutRef.current !== null) {
