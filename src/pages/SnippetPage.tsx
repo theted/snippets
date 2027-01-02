@@ -1,18 +1,16 @@
 import { useContext, useEffect, useState, useTransition } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
 import { useSnippet, useSnippetNeighbors } from '../hooks/react-query';
-import type { SnippetFormValues, SnippetId } from '../types';
+import type { SnippetId } from '../types';
 import { useFavorites } from '../hooks/useFavorites';
 import { listUrl } from '../utils/listUrl';
 import Snippet from '../components/Snippet';
-import SnippetForm from '../components/SnippetForm';
-import Modal from '../components/Modal';
-import { SpinFigure } from '../components/Spinner';
-import Toast from '../components/Toast';
+import SnippetEditor from '../components/SnippetEditor';
+import SpinFigure from '../components/SpinFigure';
+import ErrorToast from '../components/ErrorToast';
 import SnippetPageToolbar from './snippet-page/SnippetPageToolbar';
-import useSnippetPageMutations from './snippet-page/useSnippetPageMutations';
+import useDeleteFromPage from './snippet-page/useDeleteFromPage';
 import useSnippetPageNavigation from './snippet-page/useSnippetPageNavigation';
 import {
   getSnippetDetailWidth,
@@ -30,10 +28,8 @@ const SnippetPage = () => {
   const snippetId = parseSnippetId(id);
   const { theme } = useContext(ThemeContext);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [isEditing, setIsEditing] = useState(false);
-  // What a failed save was trying to store: the form keeps it until it is closed.
-  const [draft, setDraft] = useState<SnippetFormValues | null>(null);
+  const [editingId, setEditingId] = useState<SnippetId | null>(null);
+  const isEditing = editingId !== null;
   const [, startTransition] = useTransition();
   const { isFavorite, toggle: toggleFavorite } = useFavorites();
 
@@ -54,26 +50,10 @@ const SnippetPage = () => {
     startTransition,
   });
   const {
-    updateSnippet,
-    updateError,
-    resetUpdate,
-    deleteSnippet,
-    deleteError,
-    resetDelete,
-  } = useSnippetPageMutations({
-    snippetId,
-    snippet,
-    queryClient,
-    navigate,
-    setIsEditing,
-    contentRef,
-    onSaveFailed: setDraft,
-  });
-
-  const closeEditor = () => {
-    setIsEditing(false);
-    setDraft(null);
-  };
+    mutate: deleteSnippet,
+    error: deleteError,
+    reset: resetDelete,
+  } = useDeleteFromPage(snippetId, contentRef, navigate);
 
   useEffect(() => {
     if (snippet) {
@@ -89,10 +69,6 @@ const SnippetPage = () => {
     navigate(listUrl({ language }));
   };
 
-  const handleSubmit = (formValues: SnippetFormValues) => {
-    updateSnippet(formValues);
-  };
-
   return (
     <div className="App">
       <div className={snippetPageClasses.shell}>
@@ -101,24 +77,24 @@ const SnippetPage = () => {
           prevId={prevId}
           nextId={nextId}
           onBack={() => {
-            void navigateBack();
+            navigateBack();
           }}
           onCopyLink={() => {
             void copyLink();
           }}
           onNavigatePrev={() => {
             if (prevId !== null) {
-              void navigateTo(prevId, 'prev');
+              navigateTo(prevId, 'prev');
             }
           }}
           onNavigateNext={() => {
             if (nextId !== null) {
-              void navigateTo(nextId, 'next');
+              navigateTo(nextId, 'next');
             }
           }}
         />
 
-        <div ref={contentRef} className={`${snippetPageClasses.contentWrap} ${enterClass}`}>
+        <div ref={contentRef} data-snippet-id={snippetId ?? undefined} className={`${snippetPageClasses.contentWrap} ${enterClass}`}>
           {isPending && (
             <div className="flex min-h-[40vh] items-center justify-center">
               <SpinFigure />
@@ -136,7 +112,7 @@ const SnippetPage = () => {
                 tags={snippet.tags}
                 userId={snippet.userId}
                 onDelete={() => deleteSnippet()}
-                onEdit={() => setIsEditing(true)}
+                onEdit={setEditingId}
                 theme={theme}
                 forceAutoSize
                 isFavorite={isFavorite(snippet.id)}
@@ -148,40 +124,10 @@ const SnippetPage = () => {
         </div>
       </div>
 
-      {isEditing && snippet && (
-        <Modal closeModal={closeEditor}>
-          <SnippetForm
-            defaultValues={draft ?? snippet}
-            isEditing
-            onSubmit={handleSubmit}
-            closeModal={closeEditor}
-          />
-        </Modal>
-      )}
+      <SnippetEditor snippetId={editingId} onSnippetIdChange={setEditingId} />
 
-      {error instanceof Error && (
-        <Toast
-          variant="error"
-          message={`Could not load snippet: ${error.message}`}
-          onDismiss={() => {
-            /* query manages its own error state */
-          }}
-        />
-      )}
-      {updateError instanceof Error && (
-        <Toast
-          variant="error"
-          message={`Save failed: ${updateError.message}`}
-          onDismiss={resetUpdate}
-        />
-      )}
-      {deleteError instanceof Error && (
-        <Toast
-          variant="error"
-          message={`Delete failed: ${deleteError.message}`}
-          onDismiss={resetDelete}
-        />
-      )}
+      <ErrorToast message={error ? `Could not load snippet: ${error.message}` : null} />
+      <ErrorToast message={deleteError && `Delete failed: ${deleteError.message}`} onDismiss={resetDelete} />
     </div>
   );
 };

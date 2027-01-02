@@ -1,9 +1,6 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { GlassPanel, GlassButton } from 'glass-design-system';
-import Icon from '../components/Icon';
+import type { ReactNode } from 'react';
 import Kicker from '../components/Kicker';
-import useEscapeToHome from '../hooks/useEscapeToHome';
+import ReferenceSheet from '../components/ReferenceSheet';
 
 const LAST_UPDATED = '13 October 2026';
 const REPOSITORY_URL = 'https://github.com/theted/snippets';
@@ -13,7 +10,7 @@ const linkClass = 'text-[var(--color-text)] underline underline-offset-4 hover:o
 
 type Section = {
   label: string;
-  body: React.ReactNode;
+  body: ReactNode;
 };
 
 const sections: Section[] = [
@@ -102,49 +99,21 @@ const sections: Section[] = [
   },
 ];
 
-const classes = {
-  shell: 'relative z-1 mx-auto w-full max-w-[72rem] px-[clamp(1.25rem,4vw,4rem)] py-[clamp(2rem,5vw,4rem)]',
-  title: 'mt-3 font-[var(--font-display)] text-4xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-5xl [text-shadow:0_1px_0_oklch(1_0_0_/_0.14),0_2px_16px_oklch(0_0_0_/_0.3)]',
-  body: 'max-w-2xl text-sm leading-7 text-[var(--color-text-muted)]',
-};
+const bodyClass = 'max-w-2xl text-sm leading-7 text-[var(--color-text-muted)]';
 
-const Privacy: React.FC = () => {
-  useEscapeToHome();
-
-  return (
-    <div className="App">
-      <div className={classes.shell}>
-        <GlassButton as={Link} to="/" size="md">
-          <Icon name="home" style={{ fontSize: '0.85em' }} />
-          Back to archive
-        </GlassButton>
-
-        <GlassPanel
-          radius="sheet"
-          padding={1.2}
-          intensity="strong"
-          glow
-          className="snippet-detail-enter mt-6"
-        >
-          <div className="relative z-10">
-            <Kicker className="text-[0.7rem] tracking-[0.38em]">Last updated {LAST_UPDATED}</Kicker>
-            <h1 className={classes.title}>Privacy Policy</h1>
-            <p className={`mt-4 ${classes.body}`}>
-              Snippets is a personal code archive. It collects as little as it can, and this page
-              explains what that is.
-            </p>
-
-            {sections.map(({ label, body }) => (
-              <section key={label} className="mt-10">
-                <Kicker className="mb-3 text-[0.65rem] tracking-[0.36em]">{label}</Kicker>
-                <p className={classes.body}>{body}</p>
-              </section>
-            ))}
-          </div>
-        </GlassPanel>
-      </div>
-    </div>
-  );
-};
+const Privacy = () => (
+  <ReferenceSheet
+    kicker={`Last updated ${LAST_UPDATED}`}
+    title="Privacy Policy"
+    intro="Snippets is a personal code archive. It collects as little as it can, and this page explains what that is."
+  >
+    {sections.map(({ label, body }) => (
+      <section key={label} className="mt-10">
+        <Kicker className="mb-3 text-[0.65rem] tracking-[0.36em]">{label}</Kicker>
+        <p className={bodyClass}>{body}</p>
+      </section>
+    ))}
+  </ReferenceSheet>
+);
 
 export default Privacy;

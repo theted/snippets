@@ -2,12 +2,9 @@ import React, { useState, useImperativeHandle, forwardRef } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { post } from '../utils/api';
 import { GlassButton } from 'glass-design-system';
-import SnippetForm from '../components/SnippetForm';
-// eslint-disable-next-line import/no-named-as-default
-import Modal from '../components/Modal';
+import SnippetDialog from '../components/SnippetDialog';
 import { CreateSnippet as CreateSnippetInput, Snippet, SnippetFormValues } from '../types';
 import { invalidateSnippetQueries } from '../utils/snippetQueryCache';
-import Toast from '../components/Toast';
 import Icon from '../components/Icon';
 import { useSnippetPermissions } from '../contexts/authContext';
 
@@ -30,14 +27,21 @@ const CreateSnippet = forwardRef<CreateSnippetHandle>((_, ref) => {
     },
   });
 
-  const closeModal = () => setIsFormVisible(false);
+  const closeModal = () => {
+    setIsFormVisible(false);
+    resetCreate();
+  };
 
   // The form stays open until the save succeeds, so a failure never costs the code.
   const onSubmit = (formValues: SnippetFormValues) => {
     if (!isSaving) createSnippet(formValues);
   };
 
-  const openModal = () => setIsFormVisible(canCreate);
+  const [hasOpened, setHasOpened] = useState(false);
+  const openModal = () => {
+    setIsFormVisible(canCreate);
+    if (canCreate) setHasOpened(true);
+  };
 
   useImperativeHandle(ref, () => ({ open: openModal }));
 
@@ -56,20 +60,12 @@ const CreateSnippet = forwardRef<CreateSnippetHandle>((_, ref) => {
         <Icon name="plus" />
         <span>Create snippet</span>
       </GlassButton>
-      {isFormVisible && (
-        <Modal closeModal={closeModal}>
-          <SnippetForm
-            onSubmit={onSubmit}
-            closeModal={closeModal}
-            focusContent
-          />
-        </Modal>
-      )}
-      {createError instanceof Error && (
-        <Toast
-          variant="error"
-          message={`Could not save snippet: ${createError.message}`}
-          onDismiss={resetCreate}
+      {hasOpened && (
+        <SnippetDialog
+          open={isFormVisible}
+          error={createError && `Could not save snippet: ${createError.message}`}
+          onSubmit={onSubmit}
+          onClose={closeModal}
         />
       )}
     </>

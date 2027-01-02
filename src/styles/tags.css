@@ -1,0 +1,109 @@
+/* ─── Tags: words you attach, so set as text. Peach means "filtered by this". ─ */
+
+.tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tag:hover { background: var(--color-fill-hover); color: var(--color-text); }
+.tag[aria-current='true'] { color: var(--color-light); }
+.tag__hash { margin-right: 0.06em; color: var(--color-info); }
+.tag[aria-current='true'] .tag__hash { color: inherit; }
+
+/* Tags you have chosen, in the search field and in the form. */
+.finder__field .tag,
+.tag-field .tag { background: var(--color-light); color: var(--color-on-light); }
+.finder__field .tag:hover,
+.tag-field .tag:hover { background: var(--color-light-bright); }
+:is(.finder__field, .tag-field) .tag .tag__hash,
+.tag-field__option[aria-selected='true'] .tag__hash { color: inherit; }
+.tag__count { color: var(--color-text-subtle); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.snippet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.25rem;
+  margin: 0.35rem 0 0 -0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.snippet-card--compact .snippet-tags { margin-top: 0.2rem; }
+.snippet-card--compact .tag { padding-block: 0.1rem; font-size: 0.8125rem; }
+
+.tag-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  padding: 0.75rem 0 0;
+  /* Lines the words up with the count below, not the edge of the first tag. */
+  margin-left: -0.15rem;
+}
+
+/* On a phone a row to swipe, like the languages above it. */
+@media (max-width: 767px) {
+  .tag-shelf[data-expanded='false'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tag-shelf > * { flex: none; }
+}
+
+@media (pointer: coarse) {
+  .tag-shelf .tag,
+  .tag-shelf__more { padding-block: 0.5rem; }
+}
+
+.tag-shelf__more {
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tag-shelf__more:hover { color: var(--color-text); }
+
+.tag-field { position: relative; }
+.tag-field__box { flex-wrap: wrap; gap: 0.375rem; padding: 0.375rem 0.5rem; }
+.tag-field__box > .glass-input { min-width: 8rem; height: 1.75rem; padding: 0 0.375rem; }
+.tag-field__hint { margin: 0.4rem 0 0; color: var(--color-text-subtle); font-size: 0.8125rem; }
+
+.tag-field__list {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 calc(100% + 0.375rem);
+  margin: 0;
+  padding: 0.375rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: oklch(0.21 0.035 245);
+  box-shadow: 0 1rem 2.5rem oklch(0.05 0.02 245 / 0.6);
+  list-style: none;
+}
+
+.tag-field__option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tag-field__option:hover { background: var(--color-fill-hover); }
+.tag-field__option[aria-selected='true'] { background: var(--color-light); color: var(--color-on-light); }
+.tag-field__option[aria-selected='true'] .tag__count { color: inherit; }

@@ -1,0 +1,55 @@
+/* ─── Snippet card ──────────────────────────────────────────────────────── */
+
+.snippet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  overflow: hidden;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  border-radius: 1.5rem;
+  cursor: pointer;
+}
+
+.snippet-card--compact { gap: 0.75rem; padding: 0.875rem; border-radius: 1.25rem; }
+.snippet-card--page { cursor: auto; }
+
+.snippet-card:focus-within { border-color: var(--color-light); }
+
+.snippet-card__header { position: relative; z-index: 1; flex: none; padding: 0 0.25rem; }
+
+.snippet-card__title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.snippet-card--compact .snippet-card__title { font-size: 1.125rem; }
+.snippet-card--page .snippet-card__title { font-size: clamp(1.75rem, 4vw, 2.75rem); }
+
+.snippet-card__title a { color: inherit; text-decoration: none; }
+.snippet-card__title a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.snippet-card__description {
+  max-width: 70ch;
+  margin: 0.35rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.snippet-card--compact .snippet-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.snippet-card__actions { position: relative; z-index: 1; display: flex; flex: none; gap: 0.25rem; }
+.snippet-card__owner { margin-left: auto; }

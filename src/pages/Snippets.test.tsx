@@ -1,34 +1,12 @@
-import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
-import { gsap } from 'gsap';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
-import Snippets, { _resetSnippetsLoaded } from './Snippets';
+import Snippets from './Snippets';
+import { resetSnippetsLoaded } from './snippets/snippetLayoutUtils';
 import * as api from '../utils/api';
-
-vi.mock('../components/CodeEditor', () => ({
-  default: ({
-    id, value, onChange, placeholder,
-  }: {
-    id?: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  }) => React.createElement('textarea', {
-    id,
-    value,
-    placeholder,
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
-  }),
-}));
-
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn(),
-    timeline: vi.fn(() => ({ fromTo: vi.fn(), to: vi.fn(), call: vi.fn(), kill: vi.fn() })),
-  },
-}));
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
@@ -59,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  _resetSnippetsLoaded();
+  resetSnippetsLoaded();
 });
 
 // ─── Getting snippets ──────────────────────────────────────────────────────────
@@ -139,7 +117,7 @@ test('calls remove with the correct id when delete is clicked', async () => {
   await user.click(deleteButtons[0]);
 
   // Confirm in the dialog
-  const dialog = screen.getByRole('alertdialog');
+  const dialog = screen.getByRole('alertdialog', { name: /delete this snippet/i });
   await user.click(within(dialog).getByRole('button', { name: /delete/i }));
 
   await waitFor(() => {
@@ -319,12 +297,7 @@ test.each(['cascade', 'grid', 'stream'] as const)(
   },
 );
 
-test('keeps what was typed after a failed save, even once the error message has gone', async () => {
-  const timeline = vi.mocked(gsap.timeline).getMockImplementation();
-  // Run the toast's own dismiss callback shortly, instead of after its hold time.
-  vi.mocked(gsap.timeline).mockImplementation(() => ({
-    fromTo: vi.fn(), to: vi.fn(), call: (dismiss: () => void) => { setTimeout(dismiss, 1500); }, kill: vi.fn(),
-  }) as unknown as gsap.core.Timeline);
+test('keeps what was typed after a failed save, and says why in the form', async () => {
   const described = mockSnippets.map((snippet) => ({ ...snippet, description: 'About it' }));
   vi.mocked(api.get).mockImplementation(async (url: string) => (url === 'snippets/1' ? described[0] : described));
   vi.mocked(api.update).mockRejectedValue(new Error('Server said no'));
@@ -338,10 +311,7 @@ test('keeps what was typed after a failed save, even once the error message has 
   await screen.findByText(/save failed/i);
   await user.type(screen.getByPlaceholderText('Title'), ' and again');
 
-  await waitFor(() => expect(screen.queryByText(/save failed/i)).not.toBeInTheDocument(), { timeout: 4000 });
-
   expect(screen.getByPlaceholderText('Title')).toHaveValue('First snippet changed and again');
-  vi.mocked(gsap.timeline).mockImplementation(timeline!);
 });
 
 test('puts the search field back in step with the address on going Back', async () => {

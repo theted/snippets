@@ -20,6 +20,7 @@ const SnippetCard = ({
     <div
       ref={wrapperRef}
       className={className}
+      data-glide={snippet.id}
       style={style}
       onMouseEnter={() => prefetch(snippet.id)}
     >

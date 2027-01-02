@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { SnippetId } from '../../types';
 import { getLastList } from '../../utils/scrollMemory';
+import { isNavigatingWithCard, navigateWithCard } from '../../utils/viewTransition';
 import {
-  animateElement,
   consumeNavDirection,
   getEnterClassForDirection,
   isTypingElement,
@@ -29,9 +29,11 @@ const useSnippetPageNavigation = ({
   navigate,
   startTransition,
 }: Params) => {
-  const [enterClass] = useState(() =>
-    getEnterClassForDirection(consumeNavDirection()),
-  );
+  const [enterClass] = useState(() => {
+    const direction = consumeNavDirection();
+    // A card that is growing into this page is entrance enough.
+    return isNavigatingWithCard() ? '' : getEnterClassForDirection(direction);
+  });
   const [linkCopied, setLinkCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const navigatingRef = useRef(false);
@@ -47,20 +49,13 @@ const useSnippetPageNavigation = ({
   );
 
   const navigateTo = useCallback(
-    async (targetId: SnippetId, direction: NavDirection) => {
+    (targetId: SnippetId, direction: NavDirection) => {
       if (isEditing || navigatingRef.current) {
         return;
       }
 
       navigatingRef.current = true;
       setSnippetNavDirection(direction);
-
-      await animateElement(contentRef.current, {
-        opacity: 0,
-        x: direction === 'next' ? -40 : 40,
-        duration: 0.12,
-        ease: 'power2.in',
-      });
 
       startTransition(() => {
         navigate(`/snippets/${targetId}`);
@@ -69,26 +64,21 @@ const useSnippetPageNavigation = ({
     [isEditing, navigate, startTransition],
   );
 
-  const navigateBack = useCallback(async () => {
+  const navigateBack = useCallback(() => {
     if (isEditing || navigatingRef.current) {
       return;
     }
 
     navigatingRef.current = true;
 
-    await animateElement(contentRef.current, {
-      opacity: 0,
-      y: 20,
-      duration: 0.1,
-      ease: 'power2.in',
+    setHomeRestoreFlag();
+    const { path, state } = getLastList();
+    const id = contentRef.current?.dataset.snippetId;
+    navigateWithCard(() => navigate(path, { state }), {
+      from: contentRef.current?.querySelector('[data-snippet-card]'),
+      to: () => document.querySelector<HTMLElement>(`[data-glide="${id}"] [data-snippet-card]`),
     });
-
-    startTransition(() => {
-      setHomeRestoreFlag();
-      const { path, state } = getLastList();
-      navigate(path, { state });
-    });
-  }, [isEditing, navigate, startTransition]);
+  }, [isEditing, navigate]);
 
   const copyLink = useCallback(async () => {
     await navigator.clipboard.writeText(window.location.href);
@@ -115,21 +105,21 @@ const useSnippetPageNavigation = ({
       }
 
       // Alt+arrow is the browser's back and forward.
-      if (event.altKey || event.metaKey || event.ctrlKey || document.body.classList.contains('dialog-open')) {
+      if (event.altKey || event.metaKey || event.ctrlKey || document.querySelector('dialog[open]')) {
         return;
       }
 
       if (event.key === 'Escape' && !isEditing) {
-        void navigateBack();
+        navigateBack();
         return;
       }
 
       if (event.key === 'ArrowRight' && nextId !== null) {
-        void navigateTo(nextId, 'next');
+        navigateTo(nextId, 'next');
       }
 
       if (event.key === 'ArrowLeft' && prevId !== null) {
-        void navigateTo(prevId, 'prev');
+        navigateTo(prevId, 'prev');
       }
     };
 

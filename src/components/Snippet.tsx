@@ -1,6 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { gsap } from 'gsap';
 import { useGlassPointer } from 'glass-design-system';
 
 import { useSnippetPermissions } from '../contexts/authContext';
@@ -14,6 +13,8 @@ import DeleteConfirmDialog from './DeleteConfirmDialog';
 import Icon from './Icon';
 import Chip from './Chip';
 import SnippetTags from './SnippetTags';
+import { play } from '../utils/motion';
+import { navigateWithCard } from '../utils/viewTransition';
 
 type Props = ISnippet & {
   onDelete: (id: SnippetId) => void;
@@ -36,7 +37,6 @@ const taggedUrl = (tag: string) => listUrl({ tags: [tag] });
 
 /** How far outside the viewport a card starts highlighting. */
 const HIGHLIGHT_MARGIN = '800px';
-const REMOVE_ANIMATION_MS = 360;
 
 const Snippet: React.FC<Props> = ({
   id,
@@ -59,7 +59,8 @@ const Snippet: React.FC<Props> = ({
 }) => {
   const navigate = useNavigate();
   const canManage = useSnippetPermissions().canManage(userId);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Null until Delete is first pressed, so that cards carry no dialog of their own before then.
+  const [confirmingDelete, setConfirmingDelete] = useState<boolean | null>(null);
   // The detail page has one card, so it highlights at once; lists wait for the viewport.
   const [highlighted, setHighlighted] = useState(forceAutoSize);
   const cardRef = useRef<HTMLElement>(null);
@@ -86,25 +87,31 @@ const Snippet: React.FC<Props> = ({
     return () => observer.disconnect();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const open = () => navigateWithCard(() => navigate(`/snippets/${id}`), { from: cardRef.current });
+
+  // A modified click is for a new tab or window, which the link handles itself.
+  const handleTitleClick = (event: React.MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    open();
+  };
+
   // Clicking the card opens it, but not while someone is reading or selecting the code.
   const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
     const target = event.target as Element;
     const inPortal = !event.currentTarget.contains(target);
 
-    if (forceAutoSize || inPortal || target.closest('a, button, .code-frame')) return;
+    if (forceAutoSize || inPortal || target.closest('a, button, dialog, .code-frame')) return;
     if (window.getSelection()?.toString()) return;
 
-    navigate(`/snippets/${id}`);
+    open();
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     setConfirmingDelete(false);
-    if (cardRef.current) {
-      gsap.to(cardRef.current, {
-        opacity: 0, scale: 0.94, y: 18, duration: REMOVE_ANIMATION_MS / 1000, ease: 'power3.in',
-      });
-    }
-    setTimeout(() => onDelete(id), REMOVE_ANIMATION_MS);
+    await play(cardRef.current, [{ opacity: 0, transform: 'scale(0.96)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+    onDelete(id);
   };
 
   const heading = capitalize(title || 'Untitled snippet');
@@ -127,7 +134,7 @@ const Snippet: React.FC<Props> = ({
       <header ref={headerRef} className="snippet-card__header">
         <Heading className="snippet-card__title">
           {forceAutoSize ? heading : (
-            <Link to={`/snippets/${id}`} data-snippet-link>{heading}</Link>
+            <Link to={`/snippets/${id}`} onClick={handleTitleClick} data-snippet-link>{heading}</Link>
           )}
         </Heading>
         {description && <p className="snippet-card__description">{description}</p>}
@@ -141,7 +148,6 @@ const Snippet: React.FC<Props> = ({
         highlighted={highlighted}
         label={(
           <Chip
-            size="sm"
             onClick={onFilterLanguage ? () => onFilterLanguage(language ?? 'plaintext') : undefined}
             title={onFilterLanguage ? `Show all ${languageLabel} snippets` : undefined}
           >
@@ -158,7 +164,11 @@ const Snippet: React.FC<Props> = ({
               className="code-button"
               data-action="save"
               data-saved={isFavorite}
-              onClick={() => onToggleFavorite(id)}
+              onClick={(event) => {
+                // The star answers a press, not a page that loads with it already lit.
+                event.currentTarget.dataset.pressed = '';
+                onToggleFavorite(id);
+              }}
             >
               <Icon name={isFavorite ? 'star' : 'star-empty'} />
               {isFavorite ? 'Saved' : 'Save'}
@@ -179,9 +189,10 @@ const Snippet: React.FC<Props> = ({
         </div>
       )}
 
-      {confirmingDelete && (
+      {confirmingDelete !== null && (
         <DeleteConfirmDialog
-          onConfirm={handleDeleteConfirm}
+          open={confirmingDelete}
+          onConfirm={() => { void handleDeleteConfirm(); }}
           onCancel={() => setConfirmingDelete(false)}
         />
       )}

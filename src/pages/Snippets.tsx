@@ -1,60 +1,37 @@
 import {
-  useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
+  useCallback, useContext, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
 } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GlassButton, GlassPanel } from 'glass-design-system';
-import type { Snippet as SnippetRecord, SnippetFormValues, SnippetId } from '../types';
+import type { Snippet as SnippetRecord, SnippetId } from '../types';
 import Finder, { type FinderHandle } from '../components/Finder';
-import { SearchWordsContext } from '../components/code/useSearchHits';
-import { SpinFigure } from '../components/Spinner';
-import SnippetForm from '../components/SnippetForm';
-import Modal from '../components/Modal';
+import useMediaQuery from '../hooks/useMediaQuery';
+import SnippetEditor from '../components/SnippetEditor';
 import { ThemeContext } from '../contexts/themeContext';
-import { snippetKeys, useFacets, useSnippet } from '../hooks/react-query';
+import { snippetKeys, useFacets } from '../hooks/react-query';
 import { get } from '../utils/api';
 import { listUrl } from '../utils/listUrl';
 import { searchWords } from '../utils/searchSnippets';
-import Toast from '../components/Toast';
+import ErrorToast from '../components/ErrorToast';
 import { type SnippetLayout } from '../config';
 import { useFavorites } from '../hooks/useFavorites';
-import { useDeleteSnippetMutation, useUpdateSnippetMutation } from '../hooks/useSnippetMutations';
+import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
+import EmptyResults from './snippets/EmptyResults';
 import LoadMore from './snippets/LoadMore';
+import ResultCards from './snippets/ResultCards';
 import ResultsBar from './snippets/ResultsBar';
-import SnippetLayouts from './snippets/SnippetLayouts';
 import TagShelf from './snippets/TagShelf';
-import useSnippetFilter from './snippets/useSnippetFilter';
+import useSnippetFilter, { toggleTag } from './snippets/useSnippetFilter';
 import useSnippetKeys, { focusSnippet } from './snippets/useSnippetKeys';
 import useSnippetResults from './snippets/useSnippetResults';
 import {
-  describeFilter,
-  getSnippetEmptyStateMessage,
   getStoredSnippetLayout,
   markSnippetsLoaded,
-  resetSnippetsLoaded,
 } from './snippets/snippetLayoutUtils';
 
 type Props = {
   searchbarRef?: RefObject<FinderHandle | null>;
   initialLanguage?: string;
-};
-
-export const _resetSnippetsLoaded = resetSnippetsLoaded;
-
-const MOBILE_QUERY = '(max-width: 767px)';
-
-const useIsMobile = () => {
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(MOBILE_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  return isMobile;
 };
 
 const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
@@ -67,19 +44,19 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const sectionRef = useRef<HTMLElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
   const finderRef = useRef<FinderHandle>(null);
-  const lastEditingIdRef = useRef<SnippetId | null>(null);
   const [editingId, setEditingId] = useState<SnippetId | null>(null);
   const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
-  const isMobile = useIsMobile();
-  // What a failed save was trying to store: the form keeps it until it is closed.
-  const [draft, setDraft] = useState<SnippetRecord | null>(null);
-  const [capturedEditError, setCapturedEditError] = useState<string | null>(null);
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  // One column is all a phone has room for.
+  const shownLayout = isMobile ? 'stream' : layout;
 
   const language = initialLanguage ?? null;
   const {
     query, setQuery, tags, tagUrl, languageUrl,
   } = useSnippetFilter(language);
-  const results = useSnippetResults({ language, tags, query });
+  // The field shows each letter at once; the cards follow as soon as there is time.
+  const shownQuery = useDeferredValue(query);
+  const results = useSnippetResults({ language, tags, query: shownQuery });
   const { snippets, error, loadMore } = results;
   // The whole archive, and what is left of it within the chosen language and tags.
   const { data: everything } = useFacets();
@@ -92,7 +69,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     [facets, tags],
   );
   // A single letter is everywhere: marking it would only add noise.
-  const markedWords = useMemo(() => searchWords(query).filter((word) => word.length > 1), [query]);
+  const markedWords = useMemo(() => searchWords(shownQuery).filter((word) => word.length > 1), [shownQuery]);
   const isFiltered = Boolean(query.trim()) || tags.length > 0;
 
   const focusSearch = useCallback(() => finderRef.current?.focus(), []);
@@ -127,112 +104,35 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     });
   }, [queryClient]);
 
-  const { data: editingSnippetData, error: editingSnippetError } = useSnippet(editingId);
   const {
     mutate: removeSnippet,
     error: deleteError,
     reset: resetDelete,
   } = useDeleteSnippetMutation();
-  const {
-    mutate: updateSnippetMutation,
-    error: updateError,
-    reset: resetUpdate,
-  } = useUpdateSnippetMutation({
-    onMutate: () => {
-      lastEditingIdRef.current = editingId;
-      setEditingId(null);
-      setDraft(null);
-    },
-    onError: (attempted) => {
-      setDraft(attempted);
-      setEditingId(lastEditingIdRef.current);
-    },
-  });
 
-  useEffect(() => {
-    if (editingSnippetError instanceof Error) {
-      setCapturedEditError(editingSnippetError.message);
-      setEditingId(null);
-    }
-  }, [editingSnippetError]);
+  const cardTagUrl = useCallback(
+    (tag: string) => listUrl({ language, q: shownQuery, tags: toggleTag(tags, tag) }),
+    [language, shownQuery, tags],
+  );
+  const filterLanguage = useCallback(
+    (chosen: string) => navigate(listUrl({ language: chosen, q: shownQuery, tags })),
+    [navigate, shownQuery, tags],
+  );
+  const cardActions = useMemo(() => ({
+    theme,
+    isFavorite,
+    onDelete: removeSnippet,
+    onEdit: setEditingId,
+    onToggleFavorite: toggleFavorite,
+    onFilterLanguage: filterLanguage,
+    prefetch,
+    tagUrl: cardTagUrl,
+    activeTags: tags,
+  }), [theme, isFavorite, removeSnippet, toggleFavorite, filterLanguage, prefetch, cardTagUrl, tags]);
 
   const handleLayoutChange = (nextLayout: SnippetLayout) => {
     setLayout(nextLayout);
     window.localStorage.setItem('snippetLayout', nextLayout);
-  };
-
-  const closeModal = () => {
-    setEditingId(null);
-    setDraft(null);
-    resetUpdate();
-    setCapturedEditError(null);
-  };
-
-  const updateSnippet = (formValues: SnippetFormValues) => {
-    if (!editingSnippetData) {
-      return;
-    }
-
-    updateSnippetMutation({ ...editingSnippetData, ...formValues });
-  };
-
-  const renderResults = () => {
-    if (snippets.length > 0) {
-      return (
-        <SearchWordsContext.Provider value={markedWords}>
-          <SnippetLayouts
-            snippets={snippets}
-            layout={isMobile ? 'stream' : layout}
-            actions={{
-              theme,
-              isFavorite,
-              onDelete: removeSnippet,
-              onEdit: setEditingId,
-              onToggleFavorite: toggleFavorite,
-              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
-              prefetch,
-              tagUrl,
-              activeTags: tags,
-            }}
-          />
-        </SearchWordsContext.Provider>
-      );
-    }
-
-    if (results.isPending) {
-      return (
-        <div className="results-empty">
-          <SpinFigure />
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="results-empty">
-          <p>The archive did not load.</p>
-          <GlassButton size="sm" onClick={() => { void results.refetch(); }}>Try again</GlassButton>
-        </div>
-      );
-    }
-
-    if (!isFiltered) {
-      return <p className="results-empty">{getSnippetEmptyStateMessage(language)}</p>;
-    }
-
-    return (
-      <div className="results-empty">
-        <p>{describeFilter({ language, tags, query: query.trim() })}</p>
-        <div className="results-empty__actions">
-          {query && (
-            <GlassButton size="sm" onClick={() => { setQuery(''); focusSearch(); }}>Clear search</GlassButton>
-          )}
-          {tags.length > 0 && (
-            <GlassButton size="sm" onClick={() => navigate(listUrl({ language }))}>Clear all filters</GlassButton>
-          )}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -262,7 +162,20 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         onLayoutChange={isMobile ? undefined : handleLayoutChange}
       />
 
-      {renderResults()}
+      {snippets.length > 0 ? (
+        <ResultCards snippets={snippets} layout={shownLayout} words={markedWords} actions={cardActions} />
+      ) : (
+        <EmptyResults
+          isPending={results.isPending}
+          hasFailed={Boolean(error)}
+          language={language}
+          tags={tags}
+          query={query}
+          onRetry={() => { void results.refetch(); }}
+          onClearSearch={() => { setQuery(''); focusSearch(); }}
+          onClearAll={() => navigate(listUrl({ language }))}
+        />
+      )}
 
       {results.hasMore && results.total !== null && (
         <LoadMore
@@ -274,55 +187,15 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         />
       )}
 
-      {editingId !== null && (
-        <Modal closeModal={closeModal}>
-          {editingSnippetData ? (
-            <SnippetForm
-              defaultValues={draft ?? editingSnippetData}
-              isEditing
-              onSubmit={updateSnippet}
-              closeModal={closeModal}
-            />
-          ) : (
-            <GlassPanel padding="none" intensity="medium" className="flex min-h-[12rem] items-center justify-center p-8">
-              <div className="relative z-10">
-                <SpinFigure />
-              </div>
-            </GlassPanel>
-          )}
-        </Modal>
-      )}
+      <SnippetEditor snippetId={editingId} onSnippetIdChange={setEditingId} />
 
-      {error instanceof Error && !results.loadMoreFailed && (
-        <Toast
-          variant="error"
-          message={`Could not load snippets: ${error.message}`}
-          onDismiss={() => {
-            /* query manages its own error state */
-          }}
-        />
-      )}
-      {deleteError instanceof Error && (
-        <Toast
-          variant="error"
-          message="Delete failed — snippet was restored"
-          onDismiss={resetDelete}
-        />
-      )}
-      {capturedEditError && (
-        <Toast
-          variant="error"
-          message={`Could not load snippet: ${capturedEditError}`}
-          onDismiss={() => setCapturedEditError(null)}
-        />
-      )}
-      {updateError instanceof Error && (
-        <Toast
-          variant="error"
-          message={`Save failed: ${updateError.message}`}
-          onDismiss={resetUpdate}
-        />
-      )}
+      <ErrorToast
+        message={error && !results.loadMoreFailed ? `Could not load snippets: ${error.message}` : null}
+      />
+      <ErrorToast
+        message={deleteError && 'Delete failed — snippet was restored'}
+        onDismiss={resetDelete}
+      />
     </section>
   );
 };

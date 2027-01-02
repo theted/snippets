@@ -2,23 +2,11 @@ import React from 'react';
 import { render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import SnippetDialog from './SnippetDialog';
 import SnippetForm from './SnippetForm';
 import * as api from '../utils/api';
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
-
-vi.mock('./CodeEditor', () => ({
-  default: ({
-    id, value, onChange, placeholder,
-  }: {
-    id?: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  }) => React.createElement('textarea', {
-    id,
-    value,
-    placeholder,
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value),
-  }),
-}));
 
 const facets = {
   total: 9,
@@ -36,14 +24,16 @@ beforeEach(() => {
   vi.mocked(api.get).mockResolvedValue(facets);
 });
 
-test('renders "Create snippet" heading in create mode', () => {
-  render(<SnippetForm onSubmit={vi.fn()} closeModal={vi.fn()} />);
-  expect(screen.getByRole('heading', { name: /create snippet/i })).toBeInTheDocument();
-});
+test('the dialog is named by what it does', () => {
+  const { rerender } = render(<SnippetDialog open onSubmit={vi.fn()} onClose={vi.fn()} />);
+  expect(screen.getByRole('dialog', { name: 'Create snippet' })).toBeInTheDocument();
 
-test('renders "Edit snippet" heading in edit mode', () => {
-  render(<SnippetForm isEditing onSubmit={vi.fn()} closeModal={vi.fn()} />);
-  expect(screen.getByRole('heading', { name: /edit snippet/i })).toBeInTheDocument();
+  rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <SnippetDialog open isEditing onSubmit={vi.fn()} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('dialog', { name: 'Edit snippet' })).toBeInTheDocument();
 });
 
 test('renders all form fields', () => {

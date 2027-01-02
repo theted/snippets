@@ -6,16 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
 import LanguagePage from './LanguagePage';
-import { _resetSnippetsLoaded } from './Snippets';
+import { resetSnippetsLoaded } from './snippets/snippetLayoutUtils';
 import * as api from '../utils/api';
-
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn(),
-    timeline: vi.fn(() => ({ fromTo: vi.fn(), to: vi.fn(), call: vi.fn(), kill: vi.fn() })),
-  },
-}));
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
@@ -48,7 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
-  _resetSnippetsLoaded();
+  resetSnippetsLoaded();
   document.title = 'Snippets';
 });
 

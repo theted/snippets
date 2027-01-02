@@ -1,0 +1,26 @@
+/* ── Suppress entrance animations on back/forward navigation ── */
+/* navType === 'POP' adds .app--restore; the page content is      */
+/* already known so re-animating it looks like a jarring flash.  */
+
+.app--restore .code-backdrop,
+.app--restore .snippet-stream-item,
+.app--restore .snippet-detail-enter {
+  animation: fadeInOnly 0.35s ease both;
+  animation-delay: 0s !important;
+}
+
+/* ── Pause animation while a dialog is open ─────────────────── */
+/* Paused CSS animations produce a static texture — backdrop-filter */
+/* then composites it once and caches the result, making blur free. */
+
+body:has(dialog[open]) .bg-orb {
+  animation-play-state: paused;
+}
+
+/* ── Reduced-motion: freeze orbs in place, keep colour ──────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-orb {
+    animation: none;
+  }
+}

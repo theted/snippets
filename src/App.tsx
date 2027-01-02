@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { Route, Routes, useNavigate, useNavigationType, useParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Route, Routes, useLocation, useNavigate, useNavigationType, useParams,
+} from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { GlassProvider } from 'glass-design-system';
-import './App.css';
-import './code.css';
+import './styles/home.css';
+import './styles/entrance.css';
+import './styles/icons.css';
+import './styles/chrome.css';
+import './styles/background.css';
+import './styles/page-state.css';
+import './styles/dialogs.css';
+import './styles/transitions.css';
+import './styles/code.css';
+import './styles/snippet-card.css';
+import './styles/tags.css';
+import './styles/finder.css';
+import './styles/list.css';
+import './styles/access.css';
 import type { CreateSnippetHandle } from './pages/CreateSnippet';
 import SnippetPage from './pages/SnippetPage';
 import Docs from './pages/Docs';
@@ -14,26 +28,19 @@ import Privacy from './pages/Privacy';
 import Stats from './pages/Stats';
 import NotFound from './pages/NotFound';
 import type { FinderHandle } from './components/Finder';
-import Spinner from './components/Spinner';
 import BackgroundAnimation from './components/BackgroundAnimation';
 import HomePage from './components/HomePage';
 import { AuthProvider } from './contexts/authContext';
 import { ThemeContext } from './contexts/themeContext';
 import { ENVIRONMENT } from './config';
 import useScrollMemory from './hooks/useScrollMemory';
+import useThemePreferences from './hooks/useThemePreferences';
 import useVisitCounter from './hooks/useVisitCounter';
 import { createPersistentQueryClient } from './utils/queryPersist';
-import {
-  consumeHomeRestoreFlag,
-  cycleTheme,
-  getDefaultThemePreferences,
-  persistThemePreference,
-  type ThemePreferences,
-} from './utils/themePreferences';
+import { routeRendered } from './utils/viewTransition';
+import { consumeHomeRestoreFlag } from './utils/themePreferences';
 
 const queryClient = createPersistentQueryClient();
-const APP_BACKGROUND = 'oklch(0.18 0.03 258)';
-
 let appHasNavigated = false;
 
 const SnippetPageRoute = () => {
@@ -43,8 +50,7 @@ const SnippetPageRoute = () => {
 };
 
 const App = () => {
-  const [themePreferences, setThemePreferences] =
-    useState<ThemePreferences>(getDefaultThemePreferences);
+  const theme = useThemePreferences();
   const [homeRestore] = useState(consumeHomeRestoreFlag);
   const createSnippetRef = useRef<CreateSnippetHandle>(null);
   const searchbarRef = useRef<FinderHandle>(null);
@@ -52,21 +58,13 @@ const App = () => {
   const navType = useNavigationType();
   useVisitCounter();
   useScrollMemory();
+  // After the scroll position is restored: a transition then pictures the page where it will be.
+  const { key } = useLocation();
+  useLayoutEffect(routeRendered, [key]);
 
   useEffect(() => {
     appHasNavigated = true;
   }, []);
-
-  const updatePreference = <K extends keyof ThemePreferences>(
-    key: K,
-    value: ThemePreferences[K],
-  ) => {
-    setThemePreferences((currentPreferences) => ({
-      ...currentPreferences,
-      [key]: value,
-    }));
-    persistThemePreference(key, value);
-  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -87,23 +85,6 @@ const App = () => {
           event.preventDefault();
           navigate('/docs');
           break;
-        case ']':
-        case '[':
-          event.preventDefault();
-          setThemePreferences((currentPreferences) => {
-            const nextTheme = cycleTheme(
-              currentPreferences.theme,
-              event.key === ']' ? 'next' : 'prev',
-            );
-
-            persistThemePreference('theme', nextTheme);
-
-            return {
-              ...currentPreferences,
-              theme: nextTheme,
-            };
-          });
-          break;
         default:
           break;
       }
@@ -121,23 +102,8 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <GlassProvider>
-          <ThemeContext.Provider
-            value={{
-              background: APP_BACKGROUND,
-              showLineNumbers: themePreferences.showLineNumbers,
-              setLineNumbers: (value) => updatePreference('showLineNumbers', value),
-              wrapLines: themePreferences.wrapLines,
-              setWrapLines: (value) => updatePreference('wrapLines', value),
-              theme: themePreferences.theme,
-              setTheme: (value) => updatePreference('theme', value),
-              autoSize: themePreferences.autoSize,
-              setAutoSize: (value) => updatePreference('autoSize', value),
-              showBackground: themePreferences.showBackground,
-              setShowBackground: (value) => updatePreference('showBackground', value),
-            }}
-          >
-            {themePreferences.showBackground && <BackgroundAnimation />}
-            <Spinner />
+          <ThemeContext.Provider value={theme}>
+            {theme.showBackground && <BackgroundAnimation />}
             <div className={appClassName}>
               <Routes>
                 <Route

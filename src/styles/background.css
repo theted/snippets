@@ -1,0 +1,220 @@
+/* ─── Background animation ───────────────────────────────────────── */
+/*
+ * Five gigantic radial orbs — each wider than the viewport — drifting
+ * independently on very long ease-in-out alternating cycles.
+ * Only `transform` is animated (compositor thread, no paint cost).
+ * Softness is achieved via radial-gradient falloff to transparent,
+ * not filter:blur (which would force per-frame rasterisation).
+ */
+
+.bg-anim-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  isolation: isolate;
+  animation: bg-orbs-reveal 2s ease-out both;
+}
+
+@keyframes bg-orbs-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Orb animation constants ─────────────────────────────────── */
+/* Tweak these two variables to adjust the whole system at once.  */
+/* --orb-speed:   base cycle duration (lower = faster movement)   */
+/* --orb-opacity: peak alpha of every orb gradient               */
+
+:root {
+  --orb-speed: 6s;
+  --orb-opacity: 0.95;
+}
+
+/* ── Shared orb base ─────────────────────────────────────────── */
+
+.bg-orb {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  mix-blend-mode: screen;
+}
+
+/* ── Orb 1 — vivid blue, top-right ──────────────────────────── */
+
+.bg-orb-1 {
+  width: 80vw;
+  height: 80vw;
+  top: -15vh;
+  right: -15vw;
+  background: radial-gradient(
+    circle,
+    oklch(0.48 0.22 224 / var(--orb-opacity)) 0%,
+    transparent 68%
+  );
+  animation: orb-drift-1 calc(var(--orb-speed) * 2.75) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-1 {
+  0% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(-10vw, 14vh);
+  }
+  65% {
+    transform: translate(5vw, 6vh);
+  }
+  100% {
+    transform: translate(-6vw, 20vh);
+  }
+}
+
+/* ── Orb 2 — teal-cyan, bottom-left ─────────────────────────── */
+
+.bg-orb-2 {
+  width: 90vw;
+  height: 90vw;
+  bottom: -20vh;
+  left: -20vw;
+  background: radial-gradient(
+    circle,
+    oklch(0.44 0.24 196 / var(--orb-opacity)) 0%,
+    transparent 65%
+  );
+  animation: orb-drift-2 calc(var(--orb-speed) * 3.5) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-2 {
+  0% {
+    transform: translate(0, 0);
+  }
+  35% {
+    transform: translate(12vw, -10vh);
+  }
+  70% {
+    transform: translate(-5vw, 8vh);
+  }
+  100% {
+    transform: translate(10vw, -14vh);
+  }
+}
+
+/* ── Orb 3 — indigo, upper-left ──────────────────────────────── */
+
+.bg-orb-3 {
+  width: 70vw;
+  height: 70vw;
+  top: -10vh;
+  left: -10vw;
+  background: radial-gradient(
+    circle,
+    oklch(0.42 0.18 262 / var(--orb-opacity)) 0%,
+    transparent 65%
+  );
+  animation: orb-drift-3 calc(var(--orb-speed) * 4.375) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-3 {
+  0% {
+    transform: translate(0, 0);
+  }
+  40% {
+    transform: translate(14vw, 8vh);
+  }
+  75% {
+    transform: translate(-3vw, 16vh);
+  }
+  100% {
+    transform: translate(8vw, 4vh);
+  }
+}
+
+/* ── Orb 4 — azure, mid-right ────────────────────────────────── */
+
+.bg-orb-4 {
+  width: 65vw;
+  height: 65vw;
+  top: 30vh;
+  right: -10vw;
+  background: radial-gradient(circle, oklch(0.5 0.22 212 / var(--orb-opacity)) 0%, transparent 65%);
+  animation: orb-drift-4 calc(var(--orb-speed) * 3.125) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-4 {
+  0% {
+    transform: translate(0, 0);
+  }
+  45% {
+    transform: translate(-14vw, 10vh);
+  }
+  80% {
+    transform: translate(-6vw, -12vh);
+  }
+  100% {
+    transform: translate(-10vw, 16vh);
+  }
+}
+
+/* ── Orb 5 — deep blue, centre-left mid ─────────────────────── */
+
+.bg-orb-5 {
+  width: 75vw;
+  height: 75vw;
+  top: 40vh;
+  left: 5vw;
+  background: radial-gradient(circle, oklch(0.4 0.2 240 / var(--orb-opacity)) 0%, transparent 65%);
+  animation: orb-drift-5 calc(var(--orb-speed) * 5) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-5 {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(10vw, -16vh);
+  }
+  55% {
+    transform: translate(-8vw, 8vh);
+  }
+  80% {
+    transform: translate(12vw, 12vh);
+  }
+  100% {
+    transform: translate(-4vw, -10vh);
+  }
+}
+
+/* ── Orb 6 — warm accent, bottom-centre sweep ───────────────── */
+
+.bg-orb-6 {
+  width: 100vw;
+  height: 55vw;
+  bottom: -10vh;
+  left: 0;
+  background: radial-gradient(
+    ellipse,
+    oklch(0.38 0.16 250 / var(--orb-opacity)) 0%,
+    transparent 70%
+  );
+  animation: orb-drift-6 calc(var(--orb-speed) * 4) ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-6 {
+  0% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(14vw, -8vh);
+  }
+  65% {
+    transform: translate(-10vw, -4vh);
+  }
+  100% {
+    transform: translate(8vw, -10vh);
+  }
+}

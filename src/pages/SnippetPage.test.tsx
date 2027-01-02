@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,37 +7,8 @@ import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
 import SnippetPage from './SnippetPage';
 import * as api from '../utils/api';
-import { gsap } from 'gsap';
-
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_, vars) => { vars?.onComplete?.(); }),
-    fromTo: vi.fn((el: HTMLElement, _from: unknown, to: Record<string, unknown> = {}) => {
-      if (el instanceof HTMLElement && to.opacity != null) {
-        el.style.opacity = String(to.opacity);
-      }
-    }),
-    timeline: vi.fn((opts?: { onComplete?: () => void }) => {
-      const tl = {
-        fromTo: vi.fn().mockReturnThis(),
-        to: vi.fn().mockReturnThis(),
-        call: vi.fn().mockReturnThis(),
-        kill: vi.fn(),
-      };
-      if (opts?.onComplete) Promise.resolve().then(opts.onComplete);
-      return tl;
-    }),
-  },
-}));
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
-
-// These wrap queryClient.invalidateQueries — stub them out
-// so mutations resolve immediately without triggering real cache logic.
-vi.mock('../utils/snippetQueryCache', () => ({
-  invalidateSnippetQueries: vi.fn().mockResolvedValue(undefined),
-  forgetSnippet: vi.fn().mockResolvedValue(undefined),
-}));
 
 const mockSnippet = {
   id: 42,
@@ -149,12 +120,7 @@ test('calls update with the correct data on form submission', async () => {
   });
 });
 
-test('keeps what was typed after a failed save, even once the error message has gone', async () => {
-  const timeline = vi.mocked(gsap.timeline).getMockImplementation();
-  // Run the toast's own dismiss callback shortly, instead of after its hold time.
-  vi.mocked(gsap.timeline).mockImplementation(() => ({
-    fromTo: vi.fn(), to: vi.fn(), call: (dismiss: () => void) => { setTimeout(dismiss, 1500); }, kill: vi.fn(),
-  }) as unknown as gsap.core.Timeline);
+test('keeps what was typed after a failed save, and says why in the form', async () => {
   vi.mocked(api.update).mockRejectedValue(new Error('Server said no'));
   const user = userEvent.setup();
   renderPage();
@@ -166,10 +132,7 @@ test('keeps what was typed after a failed save, even once the error message has 
   await screen.findByText(/save failed/i);
   await user.type(screen.getByPlaceholderText('Title'), ' and again');
 
-  await waitFor(() => expect(screen.queryByText(/save failed/i)).not.toBeInTheDocument(), { timeout: 4000 });
-
   expect(screen.getByPlaceholderText('Title')).toHaveValue('My snippet changed and again');
-  vi.mocked(gsap.timeline).mockImplementation(timeline!);
 });
 
 // ── Delete flow ───────────────────────────────────────────────────────────────
@@ -181,10 +144,8 @@ test('calls remove with the correct id when delete is confirmed', async () => {
   await waitFor(() => expect(screen.getByText('My snippet')).toBeInTheDocument());
 
   await user.click(screen.getByRole('button', { name: /delete/i }));
-  const dialog = screen.getByRole('alertdialog');
-  await user.click(
-    dialog.querySelector('button[class*="danger"], button') as HTMLElement,
-  );
+  const dialog = screen.getByRole('alertdialog', { name: /delete this snippet/i });
+  await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
   await waitFor(() => {
     expect(api.remove).toHaveBeenCalledWith('snippets', 42);
@@ -201,23 +162,6 @@ test('Escape key navigates back to home', async () => {
   await waitFor(() => {
     expect(screen.getByText('Home')).toBeInTheDocument();
   });
-});
-
-test('navigateBack plays a GSAP exit animation before calling navigate', async () => {
-  const { gsap } = await import('gsap');
-  const user = userEvent.setup();
-  renderPage();
-  await waitFor(() => expect(screen.getByText('My snippet')).toBeInTheDocument());
-
-  await user.click(screen.getByRole('button', { name: /back to archive/i }));
-
-  // The exit tween must have been fired with opacity:0 (the visual out-transition)
-  expect(gsap.to).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.objectContaining({ opacity: 0 }),
-  );
-  // And navigation must have happened via the onComplete callback
-  await waitFor(() => expect(screen.getByText('Home')).toBeInTheDocument());
 });
 
 // ── Arrow-key navigation ──────────────────────────────────────────────────────

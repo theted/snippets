@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GlassPanel, GlassButton } from 'glass-design-system';
+import { GlassPanel } from 'glass-design-system';
 import Icon from '../components/Icon';
-import Kicker from '../components/Kicker';
-import { SpinFigure } from '../components/Spinner';
+import BackToArchive from '../components/BackToArchive';
+import PageHeader from '../components/PageHeader';
+import SpinFigure from '../components/SpinFigure';
 import { useServerStatus } from '../hooks/useServerStatus';
 import { formatByteSize, formatCountLabel, formatDecimal, formatNumber } from '../utils/formatters';
 import StatsLanguageBreakdown from './stats/StatsLanguageBreakdown';
@@ -166,20 +166,10 @@ const Stats = () => {
   return (
     <div className="App">
       <div className={statsShellClassName}>
-        <GlassButton as={Link} to="/" size="md">
-          <Icon name="home" style={{ fontSize: '0.85em' }} />
-          Back to archive
-        </GlassButton>
-
-        <header className="mt-12 md:mt-16">
-          <Kicker>System</Kicker>
-          <h1 className="mt-3 font-[var(--font-display)] text-5xl font-[250] tracking-[-0.06em] text-[var(--color-text)] md:text-6xl lg:text-7xl">
-            Status
-          </h1>
-          <p className="mt-3 text-sm text-[var(--color-text-muted)]">
-            Live metrics from the database, cache, and server.
-          </p>
-        </header>
+        <BackToArchive />
+        <PageHeader kicker="System" title="Status">
+          Live metrics from the database, cache, and server.
+        </PageHeader>
 
         <div className="mt-12 flex flex-col gap-6 md:mt-16">
           {isPending ? (

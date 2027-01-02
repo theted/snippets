@@ -6,13 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import CreateSnippet from './CreateSnippet';
 import * as api from '../utils/api';
 
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn(),
-    timeline: vi.fn(() => ({ fromTo: vi.fn(), to: vi.fn(), call: vi.fn(), kill: vi.fn() })),
-  },
-}));
-
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
 
 const renderCreateSnippet = () => {
