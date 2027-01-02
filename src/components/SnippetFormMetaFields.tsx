@@ -14,6 +14,8 @@ import {
 import { SNIPPET_LIMITS, type SnippetFormValues } from '../types';
 
 type Props = {
+  /** What the fields' ids start with. */
+  id: string;
   formState: SnippetFormValues;
   errors: SnippetFormErrors;
   isEditing: boolean;
@@ -27,6 +29,7 @@ type Props = {
 };
 
 const SnippetFormMetaFields = ({
+  id,
   formState,
   errors,
   isEditing,
@@ -43,11 +46,11 @@ const SnippetFormMetaFields = ({
   return (
     <div className={snippetFormClasses.metaCol}>
       <div className={snippetFormClasses.fieldGroup}>
-        <label className={snippetFormClasses.label} htmlFor="snippet-title">
+        <label className={snippetFormClasses.label} htmlFor={`${id}-title`}>
           Title
         </label>
         <GlassInput
-          id="snippet-title"
+          id={`${id}-title`}
           name="title"
           value={formState.title}
           placeholder="Title"
@@ -59,11 +62,11 @@ const SnippetFormMetaFields = ({
       </div>
 
       <div className={snippetFormClasses.fieldGroup}>
-        <label className={snippetFormClasses.label} htmlFor="snippet-description">
+        <label className={snippetFormClasses.label} htmlFor={`${id}-description`}>
           Description
         </label>
         <GlassTextarea
-          id="snippet-description"
+          id={`${id}-description`}
           name="description"
           placeholder="Description (optional)"
           maxLength={SNIPPET_LIMITS.description}
@@ -76,11 +79,11 @@ const SnippetFormMetaFields = ({
       </div>
 
       <div className={snippetFormClasses.fieldGroup}>
-        <label className={snippetFormClasses.label} htmlFor="snippet-language">
+        <label className={snippetFormClasses.label} htmlFor={`${id}-language`}>
           Language
         </label>
         <GlassSelect
-          id="snippet-language"
+          id={`${id}-language`}
           name="language"
           value={formState.language}
           onChange={onInputChange}
@@ -96,11 +99,11 @@ const SnippetFormMetaFields = ({
       </div>
 
       <div className={snippetFormClasses.fieldGroup}>
-        <label className={snippetFormClasses.label} htmlFor="snippet-tags">
+        <label className={snippetFormClasses.label} htmlFor={`${id}-tags`}>
           Tags
         </label>
         <TagField
-          id="snippet-tags"
+          id={`${id}-tags`}
           tags={formState.tags}
           onTagsChange={onTagsChange}
           text={tagText}

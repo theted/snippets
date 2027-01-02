@@ -148,7 +148,7 @@ test.describe('Snippets CRUD', () => {
     await page.getByRole('button', { name: /create snippet/i }).first().click();
 
     // Wait for the form to appear.
-    const titleInput = page.locator('#snippet-title');
+    const titleInput = page.getByRole('dialog').getByLabel('Title');
     await expect(titleInput).toBeVisible();
 
     // Fill title.
@@ -160,7 +160,7 @@ test.describe('Snippets CRUD', () => {
     await page.keyboard.type(code);
 
     // Select language.
-    await page.locator('#snippet-language').selectOption('javascript');
+    await page.getByRole('dialog').getByLabel('Language').selectOption('javascript');
 
     // Submit the form.
     await page.getByRole('button', { name: /^create$/i }).click();
@@ -267,7 +267,7 @@ test.describe('Snippets CRUD', () => {
       await card.getByRole('button', { name: /edit/i }).click();
 
       // The edit form modal should open.
-      const titleInput = page.locator('#snippet-title');
+      const titleInput = page.getByRole('dialog').getByLabel('Title');
       await expect(titleInput).toBeVisible();
 
       // Update the title.
