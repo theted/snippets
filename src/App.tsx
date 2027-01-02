@@ -25,7 +25,6 @@ import Privacy from './pages/Privacy';
 import Stats from './pages/Stats';
 import NotFound from './pages/NotFound';
 import type { FinderHandle } from './components/Finder';
-import Spinner from './components/Spinner';
 import BackgroundAnimation from './components/BackgroundAnimation';
 import HomePage from './components/HomePage';
 import { AuthProvider } from './contexts/authContext';
@@ -98,7 +97,6 @@ const App = () => {
         <GlassProvider>
           <ThemeContext.Provider value={theme}>
             {theme.showBackground && <BackgroundAnimation />}
-            <Spinner />
             <div className={appClassName}>
               <Routes>
                 <Route

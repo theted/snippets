@@ -1,5 +1,5 @@
 import { GlassButton } from 'glass-design-system';
-import { SpinFigure } from '../../components/Spinner';
+import SpinFigure from '../../components/SpinFigure';
 import { describeFilter, getSnippetEmptyStateMessage } from './snippetLayoutUtils';
 
 type Props = {

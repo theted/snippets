@@ -4,7 +4,7 @@ import { GlassPanel } from 'glass-design-system';
 import Icon from '../components/Icon';
 import BackToArchive from '../components/BackToArchive';
 import PageHeader from '../components/PageHeader';
-import { SpinFigure } from '../components/Spinner';
+import SpinFigure from '../components/SpinFigure';
 import { useServerStatus } from '../hooks/useServerStatus';
 import { formatByteSize, formatCountLabel, formatDecimal, formatNumber } from '../utils/formatters';
 import StatsLanguageBreakdown from './stats/StatsLanguageBreakdown';

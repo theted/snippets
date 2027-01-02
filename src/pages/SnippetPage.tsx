@@ -7,7 +7,7 @@ import { useFavorites } from '../hooks/useFavorites';
 import { listUrl } from '../utils/listUrl';
 import Snippet from '../components/Snippet';
 import SnippetEditor from '../components/SnippetEditor';
-import { SpinFigure } from '../components/Spinner';
+import SpinFigure from '../components/SpinFigure';
 import ErrorToast from '../components/ErrorToast';
 import SnippetPageToolbar from './snippet-page/SnippetPageToolbar';
 import useDeleteFromPage from './snippet-page/useDeleteFromPage';

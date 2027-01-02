@@ -10,7 +10,7 @@ import type { SnippetId } from '../types';
 import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
 import Snippet from '../components/Snippet';
 import SnippetEditor from '../components/SnippetEditor';
-import { SpinFigure } from '../components/Spinner';
+import SpinFigure from '../components/SpinFigure';
 import ErrorToast from '../components/ErrorToast';
 import { computeCardWidth } from '../utils/snippetLayout';
 import LoadMore from './snippets/LoadMore';

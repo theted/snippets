@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GlassDialog } from 'glass-design-system';
 import type { SnippetFormValues } from '../types';
 import SnippetForm from './SnippetForm';
-import { SpinFigure } from './Spinner';
+import SpinFigure from './SpinFigure';
 
 type Props = {
   open: boolean;
