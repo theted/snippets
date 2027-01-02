@@ -106,8 +106,11 @@ module.exports = {
         '@typescript-eslint/no-use-before-define': 'error',
         'no-shadow': 'off',
         '@typescript-eslint/no-shadow': 'error',
-        // `const { cursor, ...filter } = options` is how a property is left out.
-        '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+        // `const { cursor, ...filter } = options` is how a property is left out, and a leading
+        // underscore marks a name that is there only for its position.
+        '@typescript-eslint/no-unused-vars': ['error', {
+          ignoreRestSiblings: true, argsIgnorePattern: '^_', varsIgnorePattern: '^_',
+        }],
         'no-useless-constructor': 'off',
         '@typescript-eslint/no-useless-constructor': 'error',
         'no-empty-function': 'off',
@@ -132,9 +135,13 @@ module.exports = {
       rules: { 'no-console': 'off' },
     },
     {
-      // Stand-ins for browser classes.
+      // Stand-ins for browser classes, and for the components around the one under test.
       files: testFiles,
-      rules: { 'class-methods-use-this': 'off', 'max-classes-per-file': 'off' },
+      rules: {
+        'class-methods-use-this': 'off',
+        'max-classes-per-file': 'off',
+        'react/button-has-type': 'off',
+      },
     },
   ],
 };
