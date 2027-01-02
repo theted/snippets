@@ -119,8 +119,8 @@ export const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
     } catch (signInError) {
       setUser(null);
       writeStoredUser(null);
+      // Not thrown on: Google's button has nothing to do with it, and `error` is what is shown.
       setError(signInError instanceof Error ? signInError.message : 'Google sign-in failed.');
-      throw signInError;
     } finally {
       setIsLoading(false);
     }
@@ -160,9 +160,7 @@ export const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
   );
 };
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);
 
 /**
  * What the current visitor may do with snippets. With auth disabled

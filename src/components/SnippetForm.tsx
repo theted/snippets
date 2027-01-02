@@ -95,6 +95,8 @@ const SnippetForm = ({
   };
 
   return (
+    // Ctrl+Enter from any field submits. The keys come up from the fields inside.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown}>
       <div className={snippetFormClasses.grid}>
         {/* Holds the dialog's first focus for the editor, which is not there yet. A field

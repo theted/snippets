@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGlassPointer } from 'glass-design-system';
 
@@ -85,7 +85,7 @@ const Snippet: React.FC<Props> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [highlighted]);
 
   const open = () => navigateWithCard(() => navigate(`/snippets/${id}`), { from: cardRef.current });
 

@@ -50,7 +50,7 @@
     "test:e2e": "playwright test",
     "dev-server": "node ./scripts/start-api.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --report-unused-disable-directives",
     "analyze": "source-map-explorer 'dist/assets/*.js'"
   },
   "browserslist": {

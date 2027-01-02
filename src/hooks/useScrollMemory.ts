@@ -57,6 +57,8 @@ const useScrollMemory = () => {
       window.removeEventListener('scroll', save);
       if (giveUp) USER_SCROLL_EVENTS.forEach((name) => window.removeEventListener(name, giveUp));
     };
+    // Per history entry only: the rest is read as it is when the entry changes, and running again
+    // for it would scroll the page under the reader.
   }, [entry]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 

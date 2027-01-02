@@ -34,7 +34,8 @@ const createMemoryStore = (initial: Snippet[]): SnippetStore => {
     getFacets: async () => ({ total: rows.size, languages: [], tags: [] }),
     getSnippet: async (id) => rows.get(id) ?? null,
     createSnippet: async (data, ownerId: UserId | null) => {
-      const snippet = { ...data, id: nextId++, ...(ownerId !== null && { userId: ownerId }) };
+      const snippet = { ...data, id: nextId, ...(ownerId !== null && { userId: ownerId }) };
+      nextId += 1;
       rows.set(snippet.id, snippet);
       return snippet;
     },

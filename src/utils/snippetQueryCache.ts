@@ -75,9 +75,9 @@ export const removeSnippetFromLists = (queryClient: QueryClient, snippetId: Snip
   });
 };
 
-export const invalidateSnippetQueries = (queryClient: QueryClient) => {
-  return queryClient.invalidateQueries({ queryKey: snippetKeys.all });
-};
+export const invalidateSnippetQueries = (queryClient: QueryClient) => (
+  queryClient.invalidateQueries({ queryKey: snippetKeys.all })
+);
 
 /**
  * After a delete from the snippet's own page: that page is still on screen, so asking

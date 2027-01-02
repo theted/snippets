@@ -9,7 +9,7 @@ const NotFound = () => (
         404
       </h1>
       <p className="mt-2 max-w-md text-[var(--color-text-muted)]">
-        This page doesn't exist — or it may have been moved.
+        This page doesn&apos;t exist — or it may have been moved.
       </p>
       <BackToArchive size="lg" />
     </div>

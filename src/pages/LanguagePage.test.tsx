@@ -1,10 +1,8 @@
-import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeContext } from '../contexts/themeContext';
-import themeDefaults from '../contexts/themeContext';
+import themeDefaults, { ThemeContext } from '../contexts/themeContext';
 import LanguagePage from './LanguagePage';
 import { resetSnippetsLoaded } from './snippets/snippetLayoutUtils';
 import * as api from '../utils/api';

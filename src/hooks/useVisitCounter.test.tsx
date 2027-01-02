@@ -31,7 +31,7 @@ test('counts every route under its own number, sending the referrer only with th
   render(
     <MemoryRouter initialEntries={['/']}>
       <Probe />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
   act(() => navigate('/docs'));
