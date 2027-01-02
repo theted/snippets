@@ -1,0 +1,8 @@
+{
+  "//": "Only for the type-aware lint rules: every TypeScript file in one project.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "vitest/globals", "node"]
+  },
+  "include": ["src", "server", "e2e", "*.config.ts"]
+}
