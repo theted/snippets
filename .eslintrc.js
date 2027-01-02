@@ -1,6 +1,7 @@
 // Layout is not checked: the code base follows .prettierrc by hand rather than airbnb's line
 // breaking, and TypeScript already reports undefined names and unresolved imports.
 const layoutRules = [
+  'comma-spacing', // `<T,>` in .tsx needs no space
   'func-call-spacing',
   'function-paren-newline',
   'implicit-arrow-linebreak',
@@ -62,6 +63,8 @@ module.exports = {
       namedComponents: 'arrow-function',
       unnamedComponents: 'arrow-function',
     }],
+    // Runs of one-line members stay together.
+    'lines-between-class-members': ['error', 'always', { exceptAfterSingleLine: true }],
     // `void promise` is how a promise is deliberately not awaited.
     'no-void': ['error', { allowAsStatement: true }],
     // Setting a property of an event or a DOM node is not reassigning the parameter.
