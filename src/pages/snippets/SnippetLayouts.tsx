@@ -42,6 +42,8 @@ const CascadeGrid = ({ snippets }: LayoutProps) => {
 
         return (
           <div
+            // A row is a position in the cascade, not a thing of its own.
+            // eslint-disable-next-line react/no-array-index-key
             key={`${rowIndex}-${row.length}`}
             className={`grid gap-8 md:gap-10 ${CASCADE_ROW_CLASSES[patternIndex]}`}
           >

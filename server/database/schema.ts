@@ -8,6 +8,8 @@ export const snippets = pgTable('snippets', {
   content:     text('content').notNull(),
   description: text('description'),
   language:    varchar('language').notNull(),
+  // Read only when Drizzle builds the schema, by which time `users` exists.
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
   userId:      bigint('user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null' }),
   updatedAt:   timestamp('updated_at').defaultNow(),
 });

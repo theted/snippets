@@ -212,7 +212,7 @@ test('highlights code without waiting for the viewport on the detail page', asyn
 
 test('switches to highlighted output once IntersectionObserver fires', async () => {
   let intersect!: IntersectionObserverCallback;
-  vi.spyOn(globalThis, 'IntersectionObserver').mockImplementation(function(
+  vi.spyOn(globalThis, 'IntersectionObserver').mockImplementation(function MockObserver(
     cb: IntersectionObserverCallback,
   ) {
     intersect = cb;
