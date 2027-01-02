@@ -1,0 +1,18 @@
+:where(a, button, select, input[type='checkbox'], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Code scrolls underneath, so the stuck finder needs to be all but opaque. */
+.finder.glass { background-color: oklch(0.21 0.035 245 / 0.94); }
+
+/* Focus moved by keyboard must not land behind it. */
+[data-snippet-link] { scroll-margin-top: 10rem; }

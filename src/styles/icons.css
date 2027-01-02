@@ -1,0 +1,59 @@
+@font-face {
+  font-family: 'fontello';
+  src: url('../font/fontello.woff2?71823067') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+}
+
+[class^='icon-']:before,
+[class*=' icon-']:before {
+  font-family: 'fontello';
+  font-style: normal;
+  font-weight: normal;
+  speak: never;
+  display: inline-block;
+  text-decoration: inherit;
+  width: 1em;
+  margin-right: 0.2em;
+  text-align: center;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1em;
+  margin-left: 0.2em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-plus:before {
+  content: '\e801';
+}
+.icon-star:before {
+  content: '\e804';
+}
+.icon-star-empty:before {
+  content: '\e805';
+}
+.icon-home:before {
+  content: '\e807';
+}
+.icon-link:before {
+  content: '\e808';
+}
+.icon-cog:before {
+  content: '\e80a';
+}
+.icon-cancel:before {
+  content: '\e80c';
+}
+.icon-pencil:before {
+  content: '\e80d';
+}
+.icon-code:before {
+  content: '\f121';
+}
+.icon-info:before {
+  content: '\f129';
+}
+.icon-trash:before {
+  content: '\f1f8';
+}

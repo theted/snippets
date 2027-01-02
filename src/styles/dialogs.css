@@ -1,0 +1,15 @@
+/* ─── Dialogs ───────────────────────────────────────────────────────────── */
+
+/* Glass animates a dialog in, not out. */
+.glass-dialog {
+  opacity: 0;
+  cursor: auto;
+  transition:
+    opacity var(--dur-1) var(--ease-in-glass),
+    display var(--dur-1) allow-discrete,
+    overlay var(--dur-1) allow-discrete;
+}
+.glass-dialog[open] { opacity: 1; transition: none; }
+
+/* The editor wants room for the code and the fields side by side. */
+.editor-dialog { width: min(80rem, calc(100vw - 2 * var(--space-gutter))); }

@@ -11,7 +11,6 @@ import { go } from '@codemirror/legacy-modes/mode/go';
 import { csharp, java, scala } from '@codemirror/legacy-modes/mode/clike';
 import { dockerFile } from '@codemirror/legacy-modes/mode/dockerfile';
 import { less, sCSS } from '@codemirror/legacy-modes/mode/css';
-import { sass } from '@codemirror/legacy-modes/mode/sass';
 import { stylus } from '@codemirror/legacy-modes/mode/stylus';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { ruby } from '@codemirror/legacy-modes/mode/ruby';

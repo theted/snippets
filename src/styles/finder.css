@@ -1,0 +1,74 @@
+/* ─── Finder: search and languages, always to hand ──────────────────────── */
+
+.archive { width: 100%; }
+
+.finder {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 25;
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.625rem;
+  border-radius: 1.25rem;
+}
+
+.finder__field {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--code-ground);
+  color: var(--color-text-subtle);
+}
+
+.finder__field:focus-within { border-color: var(--color-light); box-shadow: 0 0 0 3px var(--color-fill-active); }
+
+/* Room above and below for when they wrap, as on a phone. */
+.finder__field .tag { margin-block: 0.5rem; }
+.finder__field .tag + .tag { margin-left: -0.375rem; }
+
+.finder__input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  height: 3rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+  color: var(--color-text);
+  font-size: 1.0625rem;
+  outline: none;
+}
+
+.finder__input::placeholder { color: var(--color-text-subtle); }
+
+.finder__languages {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.language-filter {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.language-filter:hover { background: var(--color-fill-hover); color: var(--color-text); }
+.language-filter[aria-current='page'] { background: var(--color-light); color: var(--color-on-light); }
+.language-filter__count { font-size: 0.75rem; font-variant-numeric: tabular-nums; opacity: 0.8; }

@@ -1,0 +1,167 @@
+/* ─── Code blocks: the thing this app is for ─────────────────────────────── */
+
+:root {
+  --code-ground: oklch(0.17 0.025 248);
+  --code-ink: oklch(0.93 0.012 230);
+  --code-size: 0.875rem;
+}
+
+.code-frame {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--code-ground);
+  cursor: auto;
+}
+
+.code-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.code-bar__count {
+  margin-right: auto;
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.code-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.code-button:hover {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+
+.code-button[aria-pressed='true'],
+.code-button--copy {
+  border-color: var(--color-line-strong);
+  background: var(--color-fill);
+  color: var(--color-text);
+}
+
+.code-button--copy { min-width: 5.75rem; justify-content: center; }
+.code-button--copy[data-state='copied'] { border-color: var(--color-success); color: var(--color-success); }
+.code-button--copy[data-state='failed'] { border-color: var(--color-danger); color: var(--color-danger); }
+.code-button[data-saved='true'] { color: var(--color-warning); }
+
+.code-viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The page hides its scrollbars; code keeps one, so long lines are visibly there. */
+.code-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.code-block {
+  /* Every line as wide as the longest: a line number sticks only as far as its line goes. */
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.75rem 0;
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+  line-height: 1.65;
+  tab-size: 4;
+  counter-reset: line;
+  /* Ligatures draw !== and => as other glyphs; show what gets copied. */
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+.code-block code { display: block; font: inherit; }
+
+/* The highlighter sets these inline, which would override the rules below. */
+div.code-block { padding: 0.75rem 0 !important; overflow: visible !important; }
+.code-block code { white-space: pre !important; }
+
+.code-line {
+  display: flex;
+  white-space: pre;
+}
+
+.code-line__text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1rem;
+}
+
+.code-block--numbered .code-line::before {
+  counter-increment: line;
+  content: counter(line);
+  position: sticky;
+  left: 0;
+  flex: none;
+  box-sizing: content-box;
+  width: calc(var(--gutter-digits, 2) * 1ch);
+  padding: 0 0.75rem 0 1rem;
+  background: inherit;
+  background-color: var(--gutter-ground, var(--code-ground));
+  color: color-mix(in oklab, currentColor 65%, var(--gutter-ground, var(--code-ground)));
+  font-style: normal;
+  font-weight: 400;
+  text-align: right;
+  user-select: none;
+}
+
+/* Keeps the sticky gutter opaque on whatever ground the syntax theme picked. */
+.code-block .code-line { background: inherit; }
+
+.code-block--wrap { width: auto; }
+.code-block--wrap .code-line__text,
+.code-block--wrap code { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+
+.code-fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3.5rem;
+  background: linear-gradient(to bottom, transparent, oklch(0.1 0.02 248 / 0.7));
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+/* ─── Search hits: what you searched for is lit, and its lines are marked ─── */
+
+::highlight(search-hit) {
+  background-color: var(--color-light);
+  color: var(--color-on-light);
+}
+
+.code-line[data-hit]::before {
+  color: var(--color-light);
+  box-shadow: inset 3px 0 0 var(--color-light);
+}
