@@ -85,7 +85,7 @@ const Snippet: React.FC<Props> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [highlighted]);
 
   const open = () => navigateWithCard(() => navigate(`/snippets/${id}`), { from: cardRef.current });
 
