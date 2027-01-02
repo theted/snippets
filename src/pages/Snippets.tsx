@@ -3,11 +3,10 @@ import {
 } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GlassButton } from 'glass-design-system';
 import type { Snippet as SnippetRecord, SnippetId } from '../types';
 import Finder, { type FinderHandle } from '../components/Finder';
 import { SearchWordsContext } from '../components/code/useSearchHits';
-import { SpinFigure } from '../components/Spinner';
+import useMediaQuery from '../hooks/useMediaQuery';
 import SnippetEditor from '../components/SnippetEditor';
 import { ThemeContext } from '../contexts/themeContext';
 import { snippetKeys, useFacets } from '../hooks/react-query';
@@ -18,6 +17,7 @@ import ErrorToast from '../components/ErrorToast';
 import { type SnippetLayout } from '../config';
 import { useFavorites } from '../hooks/useFavorites';
 import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
+import EmptyResults from './snippets/EmptyResults';
 import LoadMore from './snippets/LoadMore';
 import ResultsBar from './snippets/ResultsBar';
 import SnippetLayouts from './snippets/SnippetLayouts';
@@ -26,34 +26,13 @@ import useSnippetFilter from './snippets/useSnippetFilter';
 import useSnippetKeys, { focusSnippet } from './snippets/useSnippetKeys';
 import useSnippetResults from './snippets/useSnippetResults';
 import {
-  describeFilter,
-  getSnippetEmptyStateMessage,
   getStoredSnippetLayout,
   markSnippetsLoaded,
-  resetSnippetsLoaded,
 } from './snippets/snippetLayoutUtils';
 
 type Props = {
   searchbarRef?: RefObject<FinderHandle | null>;
   initialLanguage?: string;
-};
-
-export const _resetSnippetsLoaded = resetSnippetsLoaded;
-
-const MOBILE_QUERY = '(max-width: 767px)';
-
-const useIsMobile = () => {
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(MOBILE_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  return isMobile;
 };
 
 const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
@@ -68,7 +47,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const finderRef = useRef<FinderHandle>(null);
   const [editingId, setEditingId] = useState<SnippetId | null>(null);
   const [layout, setLayout] = useState<SnippetLayout>(getStoredSnippetLayout);
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   const language = initialLanguage ?? null;
   const {
@@ -133,65 +112,6 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     window.localStorage.setItem('snippetLayout', nextLayout);
   };
 
-  const renderResults = () => {
-    if (snippets.length > 0) {
-      return (
-        <SearchWordsContext.Provider value={markedWords}>
-          <SnippetLayouts
-            snippets={snippets}
-            layout={isMobile ? 'stream' : layout}
-            actions={{
-              theme,
-              isFavorite,
-              onDelete: removeSnippet,
-              onEdit: setEditingId,
-              onToggleFavorite: toggleFavorite,
-              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
-              prefetch,
-              tagUrl,
-              activeTags: tags,
-            }}
-          />
-        </SearchWordsContext.Provider>
-      );
-    }
-
-    if (results.isPending) {
-      return (
-        <div className="results-empty">
-          <SpinFigure />
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="results-empty">
-          <p>The archive did not load.</p>
-          <GlassButton size="sm" onClick={() => { void results.refetch(); }}>Try again</GlassButton>
-        </div>
-      );
-    }
-
-    if (!isFiltered) {
-      return <p className="results-empty">{getSnippetEmptyStateMessage(language)}</p>;
-    }
-
-    return (
-      <div className="results-empty">
-        <p>{describeFilter({ language, tags, query: query.trim() })}</p>
-        <div className="results-empty__actions">
-          {query && (
-            <GlassButton size="sm" onClick={() => { setQuery(''); focusSearch(); }}>Clear search</GlassButton>
-          )}
-          {tags.length > 0 && (
-            <GlassButton size="sm" onClick={() => navigate(listUrl({ language }))}>Clear all filters</GlassButton>
-          )}
-        </div>
-      </div>
-    );
-  };
-
   return (
     <section ref={sectionRef} className="archive" aria-label="Snippets">
       <Finder
@@ -219,7 +139,36 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
         onLayoutChange={isMobile ? undefined : handleLayoutChange}
       />
 
-      {renderResults()}
+      {snippets.length > 0 ? (
+        <SearchWordsContext.Provider value={markedWords}>
+          <SnippetLayouts
+            snippets={snippets}
+            layout={isMobile ? 'stream' : layout}
+            actions={{
+              theme,
+              isFavorite,
+              onDelete: removeSnippet,
+              onEdit: setEditingId,
+              onToggleFavorite: toggleFavorite,
+              onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
+              prefetch,
+              tagUrl,
+              activeTags: tags,
+            }}
+          />
+        </SearchWordsContext.Provider>
+      ) : (
+        <EmptyResults
+          isPending={results.isPending}
+          hasFailed={Boolean(error)}
+          language={language}
+          tags={tags}
+          query={query}
+          onRetry={() => { void results.refetch(); }}
+          onClearSearch={() => { setQuery(''); focusSearch(); }}
+          onClearAll={() => navigate(listUrl({ language }))}
+        />
+      )}
 
       {results.hasMore && results.total !== null && (
         <LoadMore

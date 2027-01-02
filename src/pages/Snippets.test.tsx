@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext } from '../contexts/themeContext';
 import themeDefaults from '../contexts/themeContext';
-import Snippets, { _resetSnippetsLoaded } from './Snippets';
+import Snippets from './Snippets';
+import { resetSnippetsLoaded } from './snippets/snippetLayoutUtils';
 import * as api from '../utils/api';
 
 vi.mock('../utils/api', async () => (await import('../test/mockApi')).createMockApi());
@@ -36,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  _resetSnippetsLoaded();
+  resetSnippetsLoaded();
 });
 
 // ─── Getting snippets ──────────────────────────────────────────────────────────
