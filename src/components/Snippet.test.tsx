@@ -3,8 +3,7 @@ import { render, screen, within, fireEvent, waitFor } from '@testing-library/rea
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { AuthContext } from '../contexts/authContext';
-import { ThemeContext } from '../contexts/themeContext';
-import themeDefaults from '../contexts/themeContext';
+import themeDefaults, { ThemeContext } from '../contexts/themeContext';
 import Snippet from './Snippet';
 
 type SnippetProps = ComponentProps<typeof Snippet>;
@@ -21,15 +20,13 @@ const defaultProps: SnippetProps = {
   isFavorite: false,
 };
 
-const renderSnippet = (props: Partial<SnippetProps> = {}) => {
-  return render(
-    <MemoryRouter>
-      <ThemeContext.Provider value={themeDefaults}>
-        <Snippet {...defaultProps} {...props} />
-      </ThemeContext.Provider>
-    </MemoryRouter>,
-  );
-};
+const renderSnippet = (props: Partial<SnippetProps> = {}) => render(
+  <MemoryRouter>
+    <ThemeContext.Provider value={themeDefaults}>
+      <Snippet {...defaultProps} {...props} />
+    </ThemeContext.Provider>
+  </MemoryRouter>,
+);
 
 test('renders title and description', () => {
   renderSnippet();

@@ -74,9 +74,7 @@ const apiDeleteSnippet = async (request: APIRequestContext, id: number): Promise
 // Unique test titles so parallel CI runs don't collide.
 // ---------------------------------------------------------------------------
 
-const uniqueTitle = (base: string): string => {
-  return `[E2E] ${base} ${Date.now()}`;
-};
+const uniqueTitle = (base: string): string => `[E2E] ${base} ${Date.now()}`;
 
 // No snippet has this id, so a write that slips past auth still changes nothing.
 const MISSING_SNIPPET_ID = 2147483647;

@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react';
+import { GlassPanel, GlassDialog, GlassSelect, GlassButton } from 'glass-design-system';
 import { ThemeContext } from '../contexts/themeContext';
 import { THEMES } from '../config';
-import { GlassPanel, GlassDialog, GlassSelect, GlassButton } from 'glass-design-system';
 import Icon from '../components/Icon';
 import PreferenceRow from './preferences/PreferenceRow';
 

@@ -3,8 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeContext } from '../contexts/themeContext';
-import themeDefaults from '../contexts/themeContext';
+import themeDefaults, { ThemeContext } from '../contexts/themeContext';
 import SnippetPage from './SnippetPage';
 import * as api from '../utils/api';
 

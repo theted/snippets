@@ -52,8 +52,8 @@ const CodeEditor: React.FC<Props> = ({
         if (form) {
           const focusable = Array.from(
             form.querySelectorAll<HTMLElement>(
-              'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
-            )
+              'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])',
+            ),
           );
           const editorIdx = focusable.findIndex((el) => view.dom.contains(el));
           const next = focusable[editorIdx + 1];

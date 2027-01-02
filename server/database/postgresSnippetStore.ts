@@ -6,17 +6,15 @@ import { snippetConditions } from './snippetFilter';
 import { ListSnippetsOptions, SnippetFilter, SnippetStats, SnippetStore, TagsUnavailableError } from './snippetStore';
 import { createTagsCheck, replaceTags } from './snippetTags';
 
-const mapSnippetRow = ({ tags, ...row }: SnippetRow & { tags?: string[] }): Snippet => {
-  return {
-    id: row.id,
-    title: row.title,
-    content: row.content,
-    description: row.description ?? '',
-    language: row.language,
-    ...(tags && { tags }),
-    ...(row.userId !== null && { userId: row.userId }),
-  };
-};
+const mapSnippetRow = ({ tags, ...row }: SnippetRow & { tags?: string[] }): Snippet => ({
+  id: row.id,
+  title: row.title,
+  content: row.content,
+  description: row.description ?? '',
+  language: row.language,
+  ...(tags && { tags }),
+  ...(row.userId !== null && { userId: row.userId }),
+});
 
 const toRow = (input: CreateSnippet) => ({
   title:       input.title,
