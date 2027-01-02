@@ -1,12 +1,10 @@
 import {
-  useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
+  useCallback, useContext, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject,
 } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Snippet as SnippetRecord, SnippetId } from '../types';
-import Glide from '../components/Glide';
 import Finder, { type FinderHandle } from '../components/Finder';
-import { SearchWordsContext } from '../components/code/useSearchHits';
 import useMediaQuery from '../hooks/useMediaQuery';
 import SnippetEditor from '../components/SnippetEditor';
 import { ThemeContext } from '../contexts/themeContext';
@@ -20,10 +18,10 @@ import { useFavorites } from '../hooks/useFavorites';
 import { useDeleteSnippetMutation } from '../hooks/useSnippetMutations';
 import EmptyResults from './snippets/EmptyResults';
 import LoadMore from './snippets/LoadMore';
+import ResultCards from './snippets/ResultCards';
 import ResultsBar from './snippets/ResultsBar';
-import SnippetLayouts from './snippets/SnippetLayouts';
 import TagShelf from './snippets/TagShelf';
-import useSnippetFilter from './snippets/useSnippetFilter';
+import useSnippetFilter, { toggleTag } from './snippets/useSnippetFilter';
 import useSnippetKeys, { focusSnippet } from './snippets/useSnippetKeys';
 import useSnippetResults from './snippets/useSnippetResults';
 import {
@@ -56,7 +54,9 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
   const {
     query, setQuery, tags, tagUrl, languageUrl,
   } = useSnippetFilter(language);
-  const results = useSnippetResults({ language, tags, query });
+  // The field shows each letter at once; the cards follow as soon as there is time.
+  const shownQuery = useDeferredValue(query);
+  const results = useSnippetResults({ language, tags, query: shownQuery });
   const { snippets, error, loadMore } = results;
   // The whole archive, and what is left of it within the chosen language and tags.
   const { data: everything } = useFacets();
@@ -69,7 +69,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     [facets, tags],
   );
   // A single letter is everywhere: marking it would only add noise.
-  const markedWords = useMemo(() => searchWords(query).filter((word) => word.length > 1), [query]);
+  const markedWords = useMemo(() => searchWords(shownQuery).filter((word) => word.length > 1), [shownQuery]);
   const isFiltered = Boolean(query.trim()) || tags.length > 0;
 
   const focusSearch = useCallback(() => finderRef.current?.focus(), []);
@@ -110,6 +110,26 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
     reset: resetDelete,
   } = useDeleteSnippetMutation();
 
+  const cardTagUrl = useCallback(
+    (tag: string) => listUrl({ language, q: shownQuery, tags: toggleTag(tags, tag) }),
+    [language, shownQuery, tags],
+  );
+  const filterLanguage = useCallback(
+    (chosen: string) => navigate(listUrl({ language: chosen, q: shownQuery, tags })),
+    [navigate, shownQuery, tags],
+  );
+  const cardActions = useMemo(() => ({
+    theme,
+    isFavorite,
+    onDelete: removeSnippet,
+    onEdit: setEditingId,
+    onToggleFavorite: toggleFavorite,
+    onFilterLanguage: filterLanguage,
+    prefetch,
+    tagUrl: cardTagUrl,
+    activeTags: tags,
+  }), [theme, isFavorite, removeSnippet, toggleFavorite, filterLanguage, prefetch, cardTagUrl, tags]);
+
   const handleLayoutChange = (nextLayout: SnippetLayout) => {
     setLayout(nextLayout);
     window.localStorage.setItem('snippetLayout', nextLayout);
@@ -143,25 +163,7 @@ const Snippets = ({ searchbarRef, initialLanguage }: Props) => {
       />
 
       {snippets.length > 0 ? (
-        <SearchWordsContext.Provider value={markedWords}>
-          <Glide watch={`${shownLayout}:${snippets.map(({ id }) => id).join()}`}>
-            <SnippetLayouts
-              snippets={snippets}
-              layout={shownLayout}
-              actions={{
-                theme,
-                isFavorite,
-                onDelete: removeSnippet,
-                onEdit: setEditingId,
-                onToggleFavorite: toggleFavorite,
-                onFilterLanguage: (chosen) => navigate(languageUrl(chosen)),
-                prefetch,
-                tagUrl,
-                activeTags: tags,
-              }}
-            />
-          </Glide>
-        </SearchWordsContext.Provider>
+        <ResultCards snippets={snippets} layout={shownLayout} words={markedWords} actions={cardActions} />
       ) : (
         <EmptyResults
           isPending={results.isPending}
